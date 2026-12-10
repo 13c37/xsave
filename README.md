@@ -52,6 +52,7 @@ open your userscript manager's menu on x.com and click **settings**. the panel f
 ### 1.4.1
 
 - the **include media of quoted posts** switch in settings can be turned off; a click used to snap it back on.
+- the hover label shows what a post has (e.g. `Download 4 images`) as soon as x's data arrives, not only after the page changes again.
 
 ### 1.4.0
 
