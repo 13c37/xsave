@@ -47,6 +47,39 @@ open your userscript manager's menu on x.com and click **settings**. the panel f
 - **nothing downloads with tampermonkey**: settings → downloads (beta) → set download mode to **browser api** and make sure `jpg`, `png`, `webp`, `mp4` and `gif` are in the whitelist. the fetch fallback covers most other cases.
 - **debug**: open devtools (`f12`) → console and filter for `[xsave]`.
 
+## changelog
+
+### 1.4.1
+
+- the **include media of quoted posts** switch in settings can be turned off; a click used to snap it back on.
+- the hover label shows what a post has (e.g. `Download 4 images`) as soon as x's data arrives, not only after the page changes again.
+
+### 1.4.0
+
+- the button matches x's own icons (size, hit area, colour) on both layouts.
+- every post with media gets a button, also posts x-web nests inside another post.
+- posts the page data missed are looked up on click through x's embed api, then taken from the photos shown in the post.
+
+### 1.3.0
+
+- gif frame rate **auto** (new default): uses the clip's own frame rate and lowers it for long or large clips.
+
+### 1.2.0
+
+- the button's hover label says what you'll get, e.g. `Download 2 images + 1 video`.
+
+### 1.1.1
+
+- a second installed copy of xsave stays inactive instead of adding a second button.
+
+### 1.1.0
+
+- settings panel: file name template, quoted posts, gif format and frame rate.
+
+### 1.0.0
+
+- first version: one download button per post with media; photos in original quality, highest-bitrate videos, gifs converted to `.gif`.
+
 ## license
 
 mit
