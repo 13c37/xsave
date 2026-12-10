@@ -16,6 +16,9 @@
 - tampermonkey: for subfolders, set settings → downloads → download mode to **browser api**
 
 ### related
-[twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage): open all photos of a post in original size. the two settings panels close each other.
+- [twOpenOriginalImage](https://greasyfork.org/en/scripts/606352-twopenoriginalimage): open all photos of a post in original size.
+- [xembed](https://greasyfork.org/en/scripts/610190-xembed): copy post links as embed links (fixupx, fxtwitter, vxtwitter) for discord.
+
+the settings panels close each other.
 
 source, changelog & bug reports: [github.com/13c37/xsave](https://github.com/13c37/xsave)
