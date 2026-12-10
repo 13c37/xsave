@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xsave
 // @namespace    https://github.com/13c37/xsave
-// @version      1.4.0
+// @version      1.4.1
 // @description  One download button per post with media on x.com: original-quality photos, highest-bitrate videos, GIFs as real .gif. Works on the old and the new x-web layout.
 // @author       13c37
 // @license      MIT
@@ -177,7 +177,7 @@
     const onKey = (e) => e.key === 'Escape' && (e.stopPropagation(), close());
     const button = (textContent, className, onclick) => h('button', { type: 'button', textContent, className, onclick });
 
-    const overlay = h('div', { className: 'xsave-overlay', onclick: (e) => e.target === overlay && close() },
+    const overlay = h('div', { className: 'xsave-overlay', onclick: (e) => { if (e.target === overlay) close(); } },
       h('div', { className: `xsave-panel${isDark() ? ' xsave-dark' : ''}`, role: 'dialog', ariaLabel: 'xsave settings' },
         h('header', {},
           h('h2', { textContent: 'xsave' }),
