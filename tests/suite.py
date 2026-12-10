@@ -155,6 +155,8 @@ async def setup(p, layout='old', query='', copies=1):
         m = re.match(r'/i/api/graphql/\w+/(\w+)', path)
         if m:
             st['gql'].append(m[1])
+            if layout == 'old':
+                await asyncio.sleep(0.3)  # the old client draws posts first; the data arrives frames later, with no dom change after it
             return await r.fulfill(json=timeline(layout, 'late' if m[1] == 'TweetDetail' else 'timeline'))
         await r.fulfill(body=html, content_type='text/html')
     async def pbs(r): await r.fulfill(body=b'\xff\xd8\xff\xd9', content_type='image/jpeg', headers=CORS)
