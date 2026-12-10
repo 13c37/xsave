@@ -7,6 +7,7 @@ userscript that adds one download button per post with media on x; usage, settin
 - work on a branch, open a pr, squash-merge it (title = pr title), then delete the branch.
 - ci (`.github/workflows/tests.yml`) runs `node --check` and the playwright suite on every pr, plus actionlint on the workflows. merge only when it is green.
 - pin actions to a commit sha with the version as a comment (`uses: actions/checkout@<sha> # v7.0.1`).
+- pr bodies carry no tool footers or tool session links. `.github/workflows/pr-footer.yml` strips them whenever the body of a pr from this repo's branches is written (some tooling re-adds them on every edit) and sweeps all prs once when the workflow changes. it uses `pull_request` with the built-in `github.token`, not `pull_request_target` or a personal token; github blocks `pull_request_target` on public repos by default.
 - lasting decisions go into this file or `docs/` in the same pr that makes them.
 
 ## writing style: lowercase only
