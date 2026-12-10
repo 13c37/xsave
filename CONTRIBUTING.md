@@ -26,7 +26,9 @@ everything written in this repo is lowercase: commit messages, pr titles and bod
 
 ### releases
 
-- every user-facing change bumps `@version` in the userscript header in the same commit. userscript managers update from the raw github url (`@updateURL`), so a merge to `main` is a release.
+- every user-facing change bumps `@version` in the userscript header and adds a `### <version>` entry under `## changelog` in [README.md](README.md), in the same commit. userscript managers update from the raw github url (`@updateURL`), so a merge to `main` is a release.
+- the changelog lists user-facing changes only, in plain words; no refactors, tests or ci.
+- `.github/workflows/release.yml` turns a new `@version` on `main` into tag `v<version>` and a github release with that changelog entry as notes and the script attached. never tag or release by hand; a push without a version bump releases nothing.
 - check changes in the real browser on both x layouts (old `#react-root` and new x-web) before merging.
 
 ### greasy fork
