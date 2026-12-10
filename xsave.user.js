@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xsave
 // @namespace    https://github.com/13c37/xsave
-// @version      1.3.0
+// @version      1.4.0
 // @description  One download button per post with media on x.com: original-quality photos, highest-bitrate videos, GIFs as real .gif. Works on the old and the new x-web layout.
 // @author       13c37
 // @license      MIT
@@ -456,7 +456,7 @@
   }
 
   const ICONS = {
-    idle: [null, 'M12 4v11m-5-5 5 5 5-5M4 17v3h16v-3'],
+    idle: [null, 'M12 3v11.5M6.5 9l5.5 5.5L17.5 9M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15'],
     loading: ['Downloading…', 'M12 3a9 9 0 1 0 9 9'],
     done: ['Downloaded', 'M5 12.5l4.5 4.5L19 7'],
     fail: ['Download failed', 'M7 7l10 10M17 7 7 17'],
@@ -512,15 +512,59 @@
     return `Download ${Object.entries(counts).map(([type, n]) => `${n} ${nouns[type][n === 1 ? 0 : 1]}`).join(' + ')}`;
   }
 
+  /** copy icon size, hit area and colour from x's own share / bookmark icon in the same bar */
+  function matchNative(btn, bar) {
+    const icon = [...bar.querySelectorAll('svg')].reverse().find((svg) => !btn.contains(svg));
+    const size = icon?.getBoundingClientRect().width;
+    if (!size) return;
+    const box = icon.closest('button, a, [role="button"]')?.getBoundingClientRect();
+    btn.style.setProperty('--xsave-size', `${size}px`);
+    if (box?.height > size) btn.style.setProperty('--xsave-box', `${box.height}px`);
+    btn.style.setProperty('--xsave-color', getComputedStyle(icon).color);
+    btn.dataset.styled = '';
+  }
+
+  /** fills in a post the graphql capture missed (rendered before the hook, other endpoints) from x's public embed api */
+  async function resolve(id) {
+    const add = (t) => {
+      const items = (t?.mediaDetails || []).map(toItem).filter(Boolean);
+      if (items.length) media.set(t.id_str, { user: t.user?.screen_name, items });
+      if (t?.quoted_tweet?.id_str) {
+        quotes.set(t.id_str, t.quoted_tweet.id_str);
+        add(t.quoted_tweet);
+      }
+    };
+    try {
+      const token = ((Number(id) / 1e15) * Math.PI).toString(36).replace(/(0+|\.)/g, '');
+      const res = await fetch(`https://cdn.syndication.twimg.com/tweet-result?id=${id}&token=${token}`);
+      if (res.ok) add(await res.json());
+    } catch (err) {
+      console.warn('[xsave] embed api lookup failed', err);
+    }
+  }
+
+  /** last resort: original-size versions of the photos shown in the post */
+  function domPhotos(article) {
+    const [id, user] = tweetIds(article).entries().next().value || [];
+    const urls = [...new Set([...article.querySelectorAll('img[src*="//pbs.twimg.com/media/"]')].map((img) => img.src))];
+    return urls.map((src, i) => ({ ...toItem({ type: 'photo', media_url_https: src }), name: fileName(id || '0', user || 'x', i + 1, 'photo') }));
+  }
+
   async function onClick(e) {
     e.preventDefault();
     e.stopPropagation();
     const btn = e.currentTarget;
     if (btn.dataset.state === 'loading') return;
-    const jobs = collectJobs(btn.closest('article'));
+    const article = btn.closest('article');
     setState(btn, 'loading');
     try {
-      if (!jobs.length) throw new Error('no media captured for this post yet, scroll or reload and retry');
+      let jobs = collectJobs(article);
+      if (!jobs.length) {
+        for (const id of tweetIds(article).keys()) if (!media.has(id)) await resolve(id);
+        jobs = collectJobs(article);
+      }
+      if (!jobs.length) jobs = domPhotos(article);
+      if (!jobs.length) throw new Error('no downloadable media found for this post');
       for (const job of jobs) await save(job);
       setState(btn, 'done');
     } catch (err) {
@@ -542,6 +586,7 @@
       bar.dataset.xsave = '';
       bar.append(btn);
     }
+    if (!('styled' in btn.dataset)) matchNative(btn, bar);
     // x recycles article nodes: reset the button when it now belongs to another post
     const main = ids.keys().next().value || '';
     // the label follows the captured media, which can arrive after the button
@@ -558,8 +603,9 @@
   let queued = false;
   function scan() {
     queued = false;
+    // every post with its own action bar, x-web nests posts in an outer article; quoted posts never get one
     for (const article of document.querySelectorAll('article')) {
-      if (!article.parentElement?.closest('article')) process(article);
+      if (!article.closest('[data-slot="embedded-tweet-frame"]')) process(article);
     }
   }
 
@@ -575,13 +621,15 @@
   }).observe(document, { childList: true, subtree: true });
 
   GM_addStyle(`
-    .xsave-btn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
-      width: 34px; height: 34px; border-radius: 9999px; color: rgb(113, 118, 123); cursor: pointer; flex: none;
+    .xsave-btn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; align-self: center;
+      width: var(--xsave-box, 34.75px); height: var(--xsave-box, 34.75px); border-radius: 9999px;
+      color: var(--xsave-color, rgb(113, 118, 123)); cursor: pointer; flex: none;
       transition: color .2s, background-color .2s; }
     .xsave-btn[hidden] { display: none; }
     .xsave-btn:hover, .xsave-btn:focus-visible { color: rgb(29, 155, 240); background-color: rgba(29, 155, 240, .1); }
-    .xsave-btn svg { width: 18.75px; height: 18.75px; fill: none; stroke: currentColor; stroke-width: 2;
-      stroke-linecap: round; stroke-linejoin: round; }
+    .xsave-btn svg { width: var(--xsave-size, 18.75px); height: var(--xsave-size, 18.75px); fill: none; stroke: currentColor;
+      stroke-width: 2; stroke-linecap: butt; stroke-linejoin: miter; }
+    .xsave-btn[data-state="loading"] svg { stroke-linecap: round; }
     .xsave-btn[data-state="loading"] svg { animation: xsave-spin .8s linear infinite; }
     .xsave-btn[data-state="done"] { color: rgb(0, 186, 124); }
     .xsave-btn[data-state="fail"] { color: rgb(244, 33, 46); }
