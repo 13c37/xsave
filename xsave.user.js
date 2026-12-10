@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xsave
 // @namespace    https://github.com/13c37/xsave
-// @version      1.1.0
+// @version      1.1.1
 // @description  One download button per post with media on x.com: original-quality photos, highest-bitrate videos, GIFs as real .gif. Works on the old and the new x-web layout.
 // @author       13c37
 // @license      MIT
@@ -26,6 +26,11 @@
 
 (() => {
   'use strict';
+
+  // a second copy (installed twice, or in two managers) would add a second button to every post
+  const page = typeof unsafeWindow === 'object' ? unsafeWindow : window;
+  if (page.xsaveLoaded) return;
+  page.xsaveLoaded = true;
 
   // ── media store ──────────────────────────────────────────────────────────
   /** tweet id → { user, items: [{ type, url, ext }] } */
@@ -77,7 +82,6 @@
   }
 
   // ── network capture: graphql over fetch + xhr, plus x-web's ssr payloads ──
-  const page = typeof unsafeWindow === 'object' ? unsafeWindow : window;
   const expose = (fn) => (typeof exportFunction === 'function' ? exportFunction(fn, page) : fn);
   const isGraphql = (url) => /\/graphql\/[^/]+\/\w+/.test(url);
 
