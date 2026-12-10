@@ -4,7 +4,9 @@ userscript that adds one download button per post with media on x; usage, settin
 
 ## git and prs
 
-- work on a branch, open a pr, squash-merge it (title = pr title), then delete the branch. there is no ci.
+- work on a branch, open a pr, squash-merge it (title = pr title), then delete the branch.
+- ci (`.github/workflows/tests.yml`) runs `node --check` and the playwright suite on every pr, plus actionlint on the workflows. merge only when it is green.
+- pin actions to a commit sha with the version as a comment (`uses: actions/checkout@<sha> # v7.0.1`).
 - lasting decisions go into this file or `docs/` in the same pr that makes them.
 
 ## writing style: lowercase only
@@ -15,6 +17,12 @@ everything written in this repo is lowercase: commit messages, pr titles and bod
 - commits: conventional commits, lowercase subject, e.g. `fix(gif): keep frame order on long clips`.
 
 ## repo-specific rules
+
+### tests
+
+- run `python tests/suite.py` before pushing a change to the script (setup in [tests/README.md](tests/README.md)).
+- a bug fix comes with a check that fails without it; new behaviour comes with checks. the fixtures copy how x builds its pages: when x changes its markup, change the fixture first.
+- the suite cannot see the real x: check user-facing changes in the real browser on both layouts before merging (below).
 
 ### releases
 
