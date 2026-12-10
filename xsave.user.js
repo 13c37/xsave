@@ -79,6 +79,8 @@
     try {
       walk(typeof body === 'string' ? JSON.parse(body) : body);
     } catch {}
+    // data can arrive after the posts are drawn: relabel without waiting for the next dom change
+    queueScan();
   }
 
   // ── network capture: graphql over fetch + xhr, plus x-web's ssr payloads ──
@@ -601,6 +603,12 @@
   }
 
   let queued = false;
+  function queueScan() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(scan);
+  }
+
   function scan() {
     queued = false;
     // every post with its own action bar, x-web nests posts in an outer article; quoted posts never get one
@@ -614,10 +622,7 @@
       if (m.target.nodeName === 'SCRIPT') ingestSsr(m.target);
       for (const node of m.addedNodes) if (node.nodeName === 'SCRIPT') ingestSsr(node);
     }
-    if (!queued) {
-      queued = true;
-      requestAnimationFrame(scan);
-    }
+    queueScan();
   }).observe(document, { childList: true, subtree: true });
 
   GM_addStyle(`
