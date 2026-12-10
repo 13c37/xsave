@@ -7,7 +7,6 @@ userscript that adds one download button per post with media on x; usage, settin
 - work on a branch, open a pr, squash-merge it (title = pr title), then delete the branch.
 - ci (`.github/workflows/tests.yml`) runs `node --check` and the playwright suite on every pr, plus actionlint on the workflows. merge only when it is green.
 - pin actions to a commit sha with the version as a comment (`uses: actions/checkout@<sha> # v7.0.1`).
-- pr bodies carry no tool footers or tool session links.
 - lasting decisions go into this file or `docs/` in the same pr that makes them.
 
 ## writing style: lowercase only
@@ -30,7 +29,6 @@ everything written in this repo is lowercase: commit messages, pr titles and bod
 - every user-facing change bumps `@version` in the userscript header and adds a `### <version>` entry under `## changelog` in [README.md](README.md), in the same commit. userscript managers update from the raw github url (`@updateURL`), so a merge to `main` is a release.
 - the changelog lists user-facing changes only, in plain words; no refactors, tests or ci.
 - `.github/workflows/release.yml` turns a new `@version` on `main` into tag `v<version>` and a github release with that changelog entry as notes and the script attached. never tag or release by hand; a push without a version bump releases nothing.
-- check changes in the real browser on both x layouts (old `#react-root` and new x-web) before merging.
 
 ### greasy fork
 
