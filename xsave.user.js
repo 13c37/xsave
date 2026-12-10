@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xsave
 // @namespace    https://github.com/13c37/xsave
-// @version      1.0.0
+// @version      1.1.0
 // @description  One download button per post with media on x.com: original-quality photos, highest-bitrate videos, GIFs as real .gif. Works on the old and the new x-web layout.
 // @author       13c37
 // @license      MIT
@@ -17,7 +17,6 @@
 // @grant        GM_getValue
 // @grant        GM_setValue
 // @grant        GM_registerMenuCommand
-// @grant        GM_unregisterMenuCommand
 // @grant        unsafeWindow
 // @sandbox      JavaScript
 // @inject-into  page
@@ -110,17 +109,91 @@
   }
 
   // ── settings ─────────────────────────────────────────────────────────────
-  let gifAsMp4 = GM_getValue('gifAsMp4', false);
-  let menuId;
-  function registerMenu() {
-    if (menuId !== undefined) GM_unregisterMenuCommand(menuId);
-    menuId = GM_registerMenuCommand(`GIFs: save as ${gifAsMp4 ? '.mp4 (raw)' : '.gif (converted)'} – click to switch`, () => {
-      gifAsMp4 = !gifAsMp4;
-      GM_setValue('gifAsMp4', gifAsMp4);
-      registerMenu();
-    });
+  const DEFAULTS = { filename: '{user}-{id}-{n}', quoted: true, gifFormat: 'gif', gifFps: 15 };
+  const settings = { ...DEFAULTS, ...GM_getValue('settings', {}) };
+  /** [section, [[key, label, control, hint?]]]; control: 'switch' | 'text' | [[value, text]] */
+  const FIELDS = [
+    ['downloads', [
+      ['filename', 'file name', 'text', '{user} {id} {n} {date} {type} · / makes a subfolder'],
+      ['quoted', 'include media of quoted posts', 'switch'],
+    ]],
+    ['gifs', [
+      ['gifFormat', 'save gifs as', [['gif', '.gif (converted)'], ['mp4', '.mp4 (original file)']]],
+      ['gifFps', 'gif frame rate', [[10, '10 fps (smaller)'], [15, '15 fps'], [25, '25 fps (smoother)']]],
+    ]],
+  ];
+
+  function h(tag, props, ...children) {
+    const el = Object.assign(document.createElement(tag), props);
+    el.append(...children.filter(Boolean));
+    return el;
   }
-  registerMenu();
+
+  function isDark() {
+    const theme = document.documentElement.dataset.theme;
+    if (theme) return theme !== 'light';
+    const [r, g, b] = (getComputedStyle(document.body).backgroundColor.match(/\d+/g) || [255, 255, 255]).map(Number);
+    return r + g + b < 384;
+  }
+
+  function openSettings() {
+    if (document.querySelector('.xsave-overlay')) return;
+    const inputs = {};
+    const row = ([key, label, control, hint]) => {
+      const input = control === 'switch' ? h('input', { type: 'checkbox', role: 'switch', className: 'xsave-switch' })
+        : control === 'text' ? h('input', { type: 'text', placeholder: DEFAULTS[key], spellcheck: false })
+        : h('select', {}, ...control.map(([value, text]) => h('option', { value, textContent: text })));
+      inputs[key] = input;
+      return h('label', { className: 'xsave-row' }, h('span', { textContent: label }, hint && h('small', { textContent: hint })), input);
+    };
+    const fill = (values) => {
+      for (const [key, input] of Object.entries(inputs)) input[input.type === 'checkbox' ? 'checked' : 'value'] = values[key];
+    };
+    const close = () => {
+      overlay.remove();
+      document.removeEventListener('keydown', onKey, true);
+    };
+    const save = () => {
+      for (const [key, input] of Object.entries(inputs)) {
+        const value = input.type === 'checkbox' ? input.checked : input.value.trim();
+        settings[key] = typeof DEFAULTS[key] === 'number' ? Number(value) : value === '' ? DEFAULTS[key] : value;
+      }
+      GM_setValue('settings', { ...settings });
+      close();
+    };
+    const onKey = (e) => e.key === 'Escape' && (e.stopPropagation(), close());
+    const button = (textContent, className, onclick) => h('button', { type: 'button', textContent, className, onclick });
+
+    const overlay = h('div', { className: 'xsave-overlay', onclick: (e) => e.target === overlay && close() },
+      h('div', { className: `xsave-panel${isDark() ? ' xsave-dark' : ''}`, role: 'dialog', ariaLabel: 'xsave settings' },
+        h('header', {},
+          h('h2', { textContent: 'xsave' }),
+          h('span', { textContent: `v${GM_info.script.version}` }),
+          button('×', 'xsave-x', close)),
+        h('main', {}, ...FIELDS.map(([title, rows]) => h('section', {}, h('h3', { textContent: title }), ...rows.map(row)))),
+        h('footer', {},
+          button('reset to defaults', 'xsave-link', () => fill(DEFAULTS)),
+          h('a', { href: 'https://github.com/13c37/xsave', target: '_blank', rel: 'noopener', textContent: 'github', className: 'xsave-link' }),
+          button('save', 'xsave-primary', save),
+          button('close', 'xsave-secondary', close))));
+    fill(settings);
+    document.addEventListener('keydown', onKey, true);
+    document.body.append(overlay);
+  }
+
+  GM_registerMenuCommand('settings', openSettings);
+
+  /** file name (may contain folders) from the user's template */
+  function fileName(id, user, n, type) {
+    const date = new Date(Number(BigInt(id) >> 22n) + 1288834974657).toISOString().slice(0, 10);
+    const tokens = { user, id, n, date, type };
+    return settings.filename
+      .replace(/\{(\w+)\}/g, (m, key) => tokens[key] ?? m)
+      .split(/[/\\]/)
+      .map((part) => part.replace(/[:*?"<>|\x00-\x1f]/g, '_').trim())
+      .filter((part) => part && part !== '.' && part !== '..')
+      .join('/') || `${user}-${id}-${n}`;
+  }
 
   // ── gif encoder (median-cut quantizer + lzw), built on the first gif download ──
   let gifEncoder;
@@ -263,7 +336,7 @@
       const { videoWidth: w, videoHeight: h, duration } = video;
       const ctx = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d', { willReadFrequently: true });
       const gif = gifEncoder(w, h);
-      const delayCs = 7; // ~15 fps, gif delays are in 1/100 s
+      const delayCs = Math.round(100 / settings.gifFps); // gif delays are in 1/100 s
       for (let t = 0; t < duration; t += delayCs / 100) {
         video.currentTime = t;
         await once(video, 'seeked');
@@ -278,7 +351,7 @@
 
   // ── downloads ────────────────────────────────────────────────────────────
   function saveBlob(blob, name) {
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name.split('/').pop() });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
   }
@@ -295,7 +368,7 @@
   }
 
   async function save({ type, url, ext, name }) {
-    if (type === 'gif' && !gifAsMp4) {
+    if (type === 'gif' && settings.gifFormat === 'gif') {
       try {
         return saveBlob(await mp4ToGif(url), `${name}.gif`);
       } catch (err) {
@@ -370,12 +443,13 @@
     if (btn.dataset.state === 'loading') return;
     const jobs = [];
     const seen = new Set();
-    for (const [id, domUser] of tweetIds(btn.closest('article'))) {
+    const ids = [...tweetIds(btn.closest('article'))];
+    for (const [id, domUser] of settings.quoted ? ids : ids.slice(0, 1)) {
       const entry = media.get(id);
       entry?.items.forEach((item, i) => {
         if (seen.has(item.url)) return;
         seen.add(item.url);
-        jobs.push({ ...item, name: `${entry.user || domUser || 'x'}-${id}-${i + 1}` });
+        jobs.push({ ...item, name: fileName(id, entry.user || domUser || 'x', i + 1, item.type) });
       });
     }
     setState(btn, 'loading');
@@ -441,6 +515,39 @@
     .xsave-btn[data-state="loading"] svg { animation: xsave-spin .8s linear infinite; }
     .xsave-btn[data-state="done"] { color: rgb(0, 186, 124); }
     .xsave-btn[data-state="fail"] { color: rgb(244, 33, 46); }
+    .xsave-overlay { position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center; background: rgba(91, 112, 131, .4);
+      font: 15px/1.35 var(--x-font-sans, TwitterChirp, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif); }
+    .xsave-panel { --bg: #fff; --fg: #0f1419; --muted: #536471; --line: #cfd9de; --accent: var(--x-fg-brand, #1d9bf0);
+      box-sizing: border-box; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+      background: var(--bg); color: var(--fg); border-radius: 16px; box-shadow: 0 8px 28px rgba(0, 0, 0, .25); }
+    .xsave-panel.xsave-dark { --bg: #000; --fg: #e7e9ea; --muted: #71767b; --line: #333639; box-shadow: 0 0 0 1px #333639, 0 8px 28px rgba(0, 0, 0, .5); }
+    .xsave-panel * { box-sizing: border-box; font: inherit; color: inherit; }
+    .xsave-panel header, .xsave-panel footer { display: flex; align-items: center; gap: 12px; padding: 14px 20px; }
+    .xsave-panel header { border-bottom: 1px solid var(--line); }
+    .xsave-panel footer { border-top: 1px solid var(--line); }
+    .xsave-panel h2 { margin: 0; font-size: 20px; font-weight: 800; }
+    .xsave-panel header span { color: var(--muted); font-size: 13px; }
+    .xsave-panel main { padding: 4px 20px 12px; }
+    .xsave-panel h3 { margin: 14px 0 4px; font-size: 17px; font-weight: 800; }
+    .xsave-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; cursor: pointer; }
+    .xsave-row small { display: block; color: var(--muted); font-size: 13px; }
+    .xsave-row input[type="text"], .xsave-row select { flex: none; width: 230px; padding: 8px 10px; border: 1px solid var(--line);
+      border-radius: 6px; background: var(--bg); outline: none; }
+    .xsave-row input[type="text"]:focus, .xsave-row select:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .xsave-switch { appearance: none; flex: none; position: relative; width: 44px; height: 24px; margin: 0; border-radius: 12px;
+      background: var(--line); cursor: pointer; transition: background-color .2s; }
+    .xsave-switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+      background: #fff; transition: transform .2s; }
+    .xsave-switch:checked { background: var(--accent); }
+    .xsave-switch:checked::before { transform: translateX(20px); }
+    .xsave-panel button, .xsave-link { border: 0; background: none; cursor: pointer; text-decoration: none; }
+    .xsave-link { color: var(--muted) !important; font-size: 14px; }
+    .xsave-link:hover { text-decoration: underline; }
+    .xsave-panel footer a { margin-right: auto; }
+    .xsave-x { margin-left: auto; font-size: 26px !important; line-height: 1 !important; padding: 0 4px; }
+    .xsave-primary, .xsave-secondary { padding: 8px 20px; border-radius: 9999px; font-weight: 700 !important; }
+    .xsave-primary { background: var(--fg) !important; color: var(--bg) !important; }
+    .xsave-secondary { border: 1px solid var(--line) !important; }
     @keyframes xsave-spin { to { transform: rotate(360deg); } }
   `);
 })();

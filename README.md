@@ -4,9 +4,9 @@ userscript for tampermonkey and violentmonkey. adds one download button to the a
 
 - **photos**: original quality (`name=orig`), real extension kept (jpg / png / webp)
 - **videos**: highest-bitrate mp4
-- **gifs**: converted in the browser to a real `.gif`, or kept as the raw mp4 (toggle in the userscript menu)
+- **gifs**: converted in the browser to a real `.gif`, or kept as the raw mp4
 - **multi-media posts**: every item is downloaded, quoted posts included
-- **filenames**: `{user}-{tweetid}-{n}.{ext}`, e.g. `jack-20-1.jpg`
+- **filenames**: `{user}-{id}-{n}.{ext}` by default, e.g. `jack-20-1.jpg`, customizable
 - **button states**: idle → loading (spinner) → done (green check) / fail (red x, resets after 3 s)
 
 ## install (windows 11)
@@ -23,7 +23,14 @@ updates are picked up automatically from the url above.
 
 ## settings
 
-open the userscript manager's menu on x.com and click **GIFs: save as …** to switch between converted `.gif` (default) and the raw `.mp4`.
+open your userscript manager's menu on x.com and click **settings**. the panel follows x's light / dark theme. **save** applies right away, **reset to defaults** refills the form and still needs a save, and `esc` closes it.
+
+| setting | default | what it does |
+|---|---|---|
+| file name | `{user}-{id}-{n}` | template without extension. tokens: `{user}` handle, `{id}` post id, `{n}` media number, `{date}` post date (`yyyy-mm-dd`, utc), `{type}` `photo` / `video` / `gif`. a `/` creates subfolders in your downloads folder, e.g. `xsave/{user}/{date}-{id}-{n}`. subfolders need `GM_download`; in tampermonkey set settings → downloads → download mode to **browser api**. |
+| include media of quoted posts | on | also downloads the media of a quoted post |
+| save gifs as | `.gif` | `.gif` converts in the browser, `.mp4` saves x's original file (smaller, instant) |
+| gif frame rate | 15 fps | 10 / 15 / 25 fps for converted gifs. lower means smaller files |
 
 ## how it works
 
