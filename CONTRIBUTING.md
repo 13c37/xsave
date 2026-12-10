@@ -44,4 +44,7 @@ update `GREASYFORK.md` when user-facing text changes (and paste it again if it i
 
 ### related
 
-- [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) is the sibling userscript; the two settings panels close each other so they never stack. keep that working on both sides.
+- [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) is the sibling userscript (original-size images). users often run both, so neither may break the other.
+- the two talk through one document event, `13c37:settings-open`: opening one settings panel closes the other. the name is a contract: change it in both scripts in the same release, never in one.
+- x markup changes usually hit both scripts. after fixing a selector or layout check here, check whether twOpenOriginalImage needs the same fix.
+- twOpenOriginalImage's [docs/x-new-ui-notes.md](https://github.com/13c37/twOpenOriginalImage/blob/main/docs/x-new-ui-notes.md) is the shared reference on x's layouts for both scripts; add findings from xsave work there, not here.
