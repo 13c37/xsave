@@ -27,6 +27,9 @@ the metadata block is greasy fork ready (`@name`, `@namespace`, `@version`, `@de
 
 1. greasy fork → post a script → **import** and paste `https://raw.githubusercontent.com/13c37/xsave/main/xsave.user.js`.
 2. on the script's admin page, enable **sync from url** (or add the greasy fork webhook to this repo) so new versions are pulled automatically.
+3. use [GREASYFORK.md](GREASYFORK.md) as the additional info (markdown): sync it from `https://raw.githubusercontent.com/13c37/xsave/main/GREASYFORK.md` if the sync settings offer that, otherwise paste it.
+
+update `GREASYFORK.md` when user-facing text changes (and paste it again if it isn't synced).
 
 ### related
 
