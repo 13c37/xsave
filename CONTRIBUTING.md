@@ -1,6 +1,6 @@
 # contributing
 
-userscript that adds one download button per post with media on x; usage, settings and how it works in [README.md](README.md).
+userscript that adds one download button per post with media on x; usage, settings and changelog in [README.md](README.md), how it works in [docs/how-it-works.md](docs/how-it-works.md).
 
 ## git and prs
 
@@ -21,9 +21,9 @@ everything written in this repo is lowercase: commit messages, pr titles and bod
 
 ### tests
 
-- run `python tests/suite.py` before pushing a change to the script (setup in [tests/README.md](tests/README.md)).
+- run `python tests/suite.py` (all pass) before every push (setup in [tests/README.md](tests/README.md)).
 - a bug fix comes with a check that fails without it; new behaviour comes with checks. the fixtures copy how x builds its pages: when x changes its markup, change the fixture first.
-- the suite cannot see the real x: check user-facing changes in the real browser on both layouts before merging (below).
+- the suite cannot see the real x: check user-facing changes in the real browser on both layouts before merging (see testing setup).
 
 ### releases
 
@@ -42,9 +42,18 @@ the metadata block is greasy fork ready (`@name`, `@namespace`, `@version`, `@de
 
 update `GREASYFORK.md` when user-facing text changes (and paste it again if it isn't synced).
 
+### x's two layouts
+
+x serves the old react native client (`#react-root`, `data-testid`) or the new one (x-web: `<html data-app-version>`, no `data-testid`). both must keep working. notes and selectors: twOpenOriginalImage's [docs/x-new-ui-notes.md](https://github.com/13c37/twOpenOriginalImage/blob/main/docs/x-new-ui-notes.md); how xsave finds posts and media: [docs/how-it-works.md](docs/how-it-works.md).
+
+### testing setup
+
+maintainer: violentmonkey on helium (chromium, windows), 1440p at 125 % and 1080p, dark and light themes.
+
 ### related
 
 - [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) is the sibling userscript (original-size images). users often run both, so neither may break the other.
 - the two talk through one document event, `13c37:settings-open`: opening one settings panel closes the other. the name is a contract: change it in both scripts in the same release, never in one.
 - x markup changes usually hit both scripts. after fixing a selector or layout check here, check whether twOpenOriginalImage needs the same fix.
+- both repos follow one shape: readme sections (install, usage, troubleshooting, changelog, credits, license), contributing sections, `tests.yml` and `release.yml`. change shared conventions in both repos together.
 - twOpenOriginalImage's [docs/x-new-ui-notes.md](https://github.com/13c37/twOpenOriginalImage/blob/main/docs/x-new-ui-notes.md) is the shared reference on x's layouts for both scripts; add findings from xsave work there, not here.
