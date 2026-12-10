@@ -51,7 +51,7 @@ open your userscript manager's menu on x.com and click **settings**. the panel f
 
 ### 1.4.1
 
-- the **include media of quoted posts** switch in settings toggles again; before, a click snapped it back on.
+- the **include media of quoted posts** switch in settings can be turned off; a click used to snap it back on.
 
 ### 1.4.0
 
