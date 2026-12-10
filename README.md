@@ -1,0 +1,51 @@
+# x-media-downloader
+
+userscript for tampermonkey and violentmonkey. adds one download button to the action bar of every post with media on x.com, on both the old layout and the new x-web layout.
+
+- **photos**: original quality (`name=orig`), real extension kept (jpg / png / webp)
+- **videos**: highest-bitrate mp4
+- **gifs**: converted in the browser to a real `.gif`, or kept as the raw mp4 (toggle in the userscript menu)
+- **multi-media posts**: every item is downloaded, quoted posts included
+- **filenames**: `{user}-{tweetid}-{n}.{ext}`, e.g. `jack-20-1.jpg`
+- **button states**: idle → loading (spinner) → done (green check) / fail (red x, resets after 3 s)
+
+## install (windows 11)
+
+1. install a userscript manager in your browser:
+   - tampermonkey: https://www.tampermonkey.net/
+   - violentmonkey: https://violentmonkey.github.io/get-it/
+2. chrome / edge only: open `chrome://extensions` (or `edge://extensions`), open your manager's **details** and enable **allow user scripts** (on older versions: turn on **developer mode** instead). without this, manifest v3 browsers don't run userscripts.
+3. open the script and confirm the install:
+   https://raw.githubusercontent.com/13c37/x-media-downloader/main/x-media-downloader.user.js
+4. reload x.com.
+
+updates are picked up automatically from the url above.
+
+## settings
+
+open the userscript manager's menu on x.com and click **GIFs: save as …** to switch between converted `.gif` (default) and the raw `.mp4`.
+
+## how it works
+
+- **capture**: hooks `fetch` and `XMLHttpRequest` in the page and parses every graphql response (`TweetDetail`, `HomeTimeline`, `HomeLatestTimeline`, `UserTweets`, `UserMedia`, `SearchTimeline`, `Likes`, bookmarks, lists, …). it also reads the graphql payloads x-web inlines into the html on a direct page load. media is stored per post id, with quoted posts linked to their parent. both the legacy shape (`legacy.extended_entities.media`) and the x-web shape (`media_entities2`) are read.
+- **injection**: on every dom change (batched per animation frame) each top-level `<article>` gets at most one button, appended to its action bar and marked with `data-xmd`. the bar is found through the like button: `data-testid="like"` on the old layout, `data-engagement-action="like"` on x-web (selectors from [control-panel-for-twitter](https://github.com/insin/control-panel-for-twitter)'s `xweb:` commits). the button is created, never cloned from x's markup. when x recycles an article for another post, the button resets and hides if the new post has no media.
+- **downloads**: `GM_download` first, with a `fetch` + blob fallback.
+- **gif conversion**: the mp4 is decoded in a `<video>` element, sampled at ~15 fps and encoded by a small built-in encoder (median-cut palette + lzw). the encoder is created on the first gif download only. it's built in and not loaded from a cdn because x's csp (nonce-based `script-src` without `unsafe-eval`) blocks evaluating fetched code in the page.
+
+## troubleshooting
+
+- **button shows fail right away**: the post's data wasn't captured (e.g. the script was installed while the tab was open). reload the page.
+- **nothing downloads with tampermonkey**: settings → downloads (beta) → set download mode to **browser api** and make sure `jpg`, `png`, `webp`, `mp4` and `gif` are in the whitelist. the fetch fallback covers most other cases.
+- **debug**: open devtools (`f12`) → console and filter for `[xmd]`.
+
+## publish on greasy fork
+
+the metadata block is greasy fork ready (`@name`, `@namespace`, `@version`, `@description`, `@license`, `@homepageURL`, `@supportURL`). to sync from this repo:
+
+1. greasy fork → post a script → **import** and paste the raw url above.
+2. under the script's admin page, enable **sync from url** (or add the greasy fork webhook to this repo) so new versions are pulled automatically.
+3. bump `@version` on every release.
+
+## license
+
+mit
