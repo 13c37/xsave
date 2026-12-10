@@ -26,7 +26,7 @@ updates arrive automatically through your userscript manager.
 
 click the download button in the action bar of a post. how it works inside: [docs/how-it-works.md](docs/how-it-works.md).
 
-settings: userscript manager menu on x.com → **settings**. the panel follows x's light / dark theme, and opening it closes the settings panel of [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) (and vice versa) so the two never stack. **save** applies right away, **reset to defaults** refills the form and still needs a save, and `esc` closes it.
+settings: userscript manager menu on x.com → **settings**. the panel follows x's light / dark theme, and opening it closes the settings panels of [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) and [xembed](https://github.com/13c37/xembed) (and vice versa) so they never stack. **save** applies right away, **reset to defaults** refills the form and still needs a save, and `esc` closes it.
 
 | setting | default | what it does |
 |---|---|---|

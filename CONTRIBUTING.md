@@ -44,8 +44,8 @@ maintainer: violentmonkey on helium (chromium, windows), 1440p at 125 % and 1080
 
 ### related
 
-- [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) is the sibling userscript (original-size images). users often run both, so neither may break the other.
-- the two talk through one document event, `13c37:settings-open`: opening one settings panel closes the other. the name is a contract: change it in both scripts in the same release, never in one.
-- x markup changes usually hit both scripts. after fixing a selector or layout check here, check whether twOpenOriginalImage needs the same fix.
-- both repos follow one shape: readme sections (install, usage, troubleshooting, changelog, credits, license), contributing sections, `tests.yml` and `release.yml`, and the github settings (description style, greasy fork as homepage, topics, the "protect main" ruleset, the greasy fork push webhook). change shared conventions in both repos together.
-- twOpenOriginalImage's [docs/x-new-ui-notes.md](https://github.com/13c37/twOpenOriginalImage/blob/main/docs/x-new-ui-notes.md) is the shared reference on x's layouts for both scripts; add findings from xsave work there, not here.
+- [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) (original-size images) and [xembed](https://github.com/13c37/xembed) (embed links for discord) are the sibling userscripts. users often run them together, so none may break another.
+- they talk through one document event, `13c37:settings-open`: opening one settings panel closes the others. the name is a contract: change it in all three scripts in the same release, never in one.
+- x markup changes usually hit all three scripts. after fixing a selector or layout check here, check whether the siblings need the same fix.
+- all three repos follow one shape: readme sections (install, usage, troubleshooting, changelog, credits, license), contributing sections, `tests.yml` and `release.yml`, and the github settings (description style, greasy fork as homepage, topics, the "protect main" ruleset, the greasy fork push webhook). change shared conventions in all three repos together.
+- twOpenOriginalImage's [docs/x-new-ui-notes.md](https://github.com/13c37/twOpenOriginalImage/blob/main/docs/x-new-ui-notes.md) is the shared reference on x's layouts for all three scripts; add findings from xsave work there, not here.
