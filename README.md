@@ -47,14 +47,6 @@ open your userscript manager's menu on x.com and click **settings**. the panel f
 - **nothing downloads with tampermonkey**: settings → downloads (beta) → set download mode to **browser api** and make sure `jpg`, `png`, `webp`, `mp4` and `gif` are in the whitelist. the fetch fallback covers most other cases.
 - **debug**: open devtools (`f12`) → console and filter for `[xsave]`.
 
-## publish on greasy fork
-
-the metadata block is greasy fork ready (`@name`, `@namespace`, `@version`, `@description`, `@license`, `@homepageURL`, `@supportURL`). to sync from this repo:
-
-1. greasy fork → post a script → **import** and paste the raw url above.
-2. under the script's admin page, enable **sync from url** (or add the greasy fork webhook to this repo) so new versions are pulled automatically.
-3. bump `@version` on every release.
-
 ## license
 
 mit
