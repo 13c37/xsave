@@ -44,6 +44,10 @@ settings: userscript manager menu on x.com → **settings**. the panel follows x
 
 ## changelog
 
+### 1.4.2
+
+- settings: in dark mode the dropdowns and scrollbars are dark too, not light.
+
 ### 1.4.1
 
 - the **include media of quoted posts** switch in settings can be turned off; a click used to snap it back on.

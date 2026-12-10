@@ -355,14 +355,14 @@ async def settings(p):
     menu = await ev(pg, '() => window.__menu.map((m) => m.name)')
     check('S1 settings: one menu command', menu == ['settings'], menu)
     panel = "() => { const o = document.querySelector('.xsave-overlay'); if (!o) return null; const q = (s) => o.querySelector(s);" \
-            " const sel = o.querySelectorAll('select'); return { dark: q('.xsave-panel').classList.contains('xsave-dark'), version: q('header span').textContent," \
+            " const sel = o.querySelectorAll('select'); return { dark: q('.xsave-panel').classList.contains('xsave-dark'), scheme: getComputedStyle(q('select')).colorScheme, version: q('header span').textContent," \
             " filename: q('input[type=text]').value, quoted: q('.xsave-switch').checked, gifFormat: sel[0].value, gifFps: sel[1].value }; }"
     async def open_panel():
         await ev(pg, '() => window.__menu[0].fn()'); await pg.wait_for_timeout(100)
         return await ev(pg, panel)
     got = await open_panel()
-    defaults = {'dark': True, 'version': 'vTEST', 'filename': '{user}-{id}-{n}', 'quoted': True, 'gifFormat': 'gif', 'gifFps': 'auto'}
-    check('S2 settings: panel opens with the defaults, dark like x', got == defaults, got)
+    defaults = {'dark': True, 'scheme': 'dark', 'version': 'vTEST', 'filename': '{user}-{id}-{n}', 'quoted': True, 'gifFormat': 'gif', 'gifFps': 'auto'}
+    check('S2 settings: panel opens with the defaults, dark like x, native controls dark too', got == defaults, got)
     opened = await ev(pg, 'window.__opened')
     check("S3 settings: opening tells other panels (twOpenOriginalImage) to close", opened == 1, opened)
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(100)
