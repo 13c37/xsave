@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xsave
 // @namespace    https://github.com/13c37/xsave
-// @version      1.2.0
+// @version      1.3.0
 // @description  One download button per post with media on x.com: original-quality photos, highest-bitrate videos, GIFs as real .gif. Works on the old and the new x-web layout.
 // @author       13c37
 // @license      MIT
@@ -113,7 +113,7 @@
   }
 
   // ── settings ─────────────────────────────────────────────────────────────
-  const DEFAULTS = { filename: '{user}-{id}-{n}', quoted: true, gifFormat: 'gif', gifFps: 15 };
+  const DEFAULTS = { filename: '{user}-{id}-{n}', quoted: true, gifFormat: 'gif', gifFps: 'auto' };
   const settings = { ...DEFAULTS, ...GM_getValue('settings', {}) };
   /** [section, [[key, label, control, hint?]]]; control: 'switch' | 'text' | [[value, text]] */
   const FIELDS = [
@@ -123,7 +123,7 @@
     ]],
     ['gifs', [
       ['gifFormat', 'save gifs as', [['gif', '.gif (converted)'], ['mp4', '.mp4 (original file)']]],
-      ['gifFps', 'gif frame rate', [[10, '10 fps (smaller)'], [15, '15 fps'], [25, '25 fps (smoother)']]],
+      ['gifFps', 'gif frame rate', [['auto', 'auto (fits the clip)'], [10, '10 fps (smaller)'], [15, '15 fps'], [25, '25 fps (smoother)']]],
     ]],
   ];
 
@@ -140,8 +140,15 @@
     return r + g + b < 384;
   }
 
+  // shared with the author's other userscripts (twOpenOriginalImage): opening one settings panel closes the others
+  const PANEL_EVENT = '13c37:settings-open';
+  let announcing = false;
+
   function openSettings() {
     if (document.querySelector('.xsave-overlay')) return;
+    announcing = true;
+    document.dispatchEvent(new CustomEvent(PANEL_EVENT));
+    announcing = false;
     const inputs = {};
     const row = ([key, label, control, hint]) => {
       const input = control === 'switch' ? h('input', { type: 'checkbox', role: 'switch', className: 'xsave-switch' })
@@ -156,11 +163,13 @@
     const close = () => {
       overlay.remove();
       document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener(PANEL_EVENT, onOtherPanel);
     };
+    const onOtherPanel = () => announcing || close();
     const save = () => {
       for (const [key, input] of Object.entries(inputs)) {
         const value = input.type === 'checkbox' ? input.checked : input.value.trim();
-        settings[key] = typeof DEFAULTS[key] === 'number' ? Number(value) : value === '' ? DEFAULTS[key] : value;
+        settings[key] = value === '' ? DEFAULTS[key] : /^\d+$/.test(value) ? Number(value) : value;
       }
       GM_setValue('settings', { ...settings });
       close();
@@ -182,6 +191,7 @@
           button('close', 'xsave-secondary', close))));
     fill(settings);
     document.addEventListener('keydown', onKey, true);
+    document.addEventListener(PANEL_EVENT, onOtherPanel);
     document.body.append(overlay);
   }
 
@@ -331,16 +341,49 @@
       el.addEventListener('error', () => reject(el.error || new Error(`${event} failed`)), { once: true });
     });
 
+  /** native frame rate from the mp4's mdhd timescale and stts sample durations, if readable */
+  function mp4Fps(buf) {
+    const bytes = new Uint8Array(buf);
+    const view = new DataView(buf);
+    const find = (type, from = 0) => {
+      for (let i = from; i < bytes.length - 4; i++) {
+        if (bytes[i] === type.charCodeAt(0) && String.fromCharCode(...bytes.subarray(i, i + 4)) === type) return i + 4;
+      }
+      return -1;
+    };
+    const mdhd = find('mdhd');
+    const stts = mdhd < 0 ? -1 : find('stts', mdhd);
+    if (stts < 0) return 0;
+    const timescale = view.getUint32(mdhd + (bytes[mdhd] === 1 ? 20 : 12));
+    let samples = 0, ticks = 0;
+    for (let i = 0, n = view.getUint32(stts + 4); i < n; i++) {
+      const count = view.getUint32(stts + 8 + i * 8);
+      samples += count;
+      ticks += count * view.getUint32(stts + 12 + i * 8);
+    }
+    const fps = ticks ? (timescale * samples) / ticks : 0;
+    return fps > 0 && fps <= 120 ? fps : 0;
+  }
+
+  /** gif frame delay in 1/100 s: the clip's own rate up to 25 fps, lowered for long or large clips to keep files sane */
+  function autoDelay(fps, width, height, duration) {
+    const PIXEL_BUDGET = 40e6; // decoded pixels over all frames, roughly 10–25 mb of gif
+    let delay = Math.max(4, Math.round(100 / (fps || 15)));
+    while (delay < 10 && (duration * 100 / delay) * width * height > PIXEL_BUDGET) delay++;
+    return delay;
+  }
+
   async function mp4ToGif(url) {
     gifEncoder ??= createGifEncoder();
-    const src = URL.createObjectURL(await (await fetch(url)).blob());
+    const buf = await (await fetch(url)).arrayBuffer();
+    const src = URL.createObjectURL(new Blob([buf], { type: 'video/mp4' }));
     try {
       const video = Object.assign(document.createElement('video'), { muted: true, preload: 'auto', src });
       await once(video, 'loadeddata');
       const { videoWidth: w, videoHeight: h, duration } = video;
       const ctx = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d', { willReadFrequently: true });
       const gif = gifEncoder(w, h);
-      const delayCs = Math.round(100 / settings.gifFps); // gif delays are in 1/100 s
+      const delayCs = settings.gifFps === 'auto' ? autoDelay(mp4Fps(buf), w, h, duration) : Math.round(100 / settings.gifFps);
       for (let t = 0; t < duration; t += delayCs / 100) {
         video.currentTime = t;
         await once(video, 'seeked');

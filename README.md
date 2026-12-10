@@ -24,21 +24,21 @@ updates are picked up automatically from the url above.
 
 ## settings
 
-open your userscript manager's menu on x.com and click **settings**. the panel follows x's light / dark theme. **save** applies right away, **reset to defaults** refills the form and still needs a save, and `esc` closes it.
+open your userscript manager's menu on x.com and click **settings**. the panel follows x's light / dark theme, and opening it closes the settings panel of [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) (and vice versa) so the two never stack. **save** applies right away, **reset to defaults** refills the form and still needs a save, and `esc` closes it.
 
 | setting | default | what it does |
 |---|---|---|
 | file name | `{user}-{id}-{n}` | template without extension. tokens: `{user}` handle, `{id}` post id, `{n}` media number, `{date}` post date (`yyyy-mm-dd`, utc), `{type}` `photo` / `video` / `gif`. a `/` creates subfolders in your downloads folder, e.g. `xsave/{user}/{date}-{id}-{n}`. subfolders need `GM_download`; in tampermonkey set settings → downloads → download mode to **browser api**. |
 | include media of quoted posts | on | also downloads the media of a quoted post |
 | save gifs as | `.gif` | `.gif` converts in the browser, `.mp4` saves x's original file (smaller, instant) |
-| gif frame rate | 15 fps | 10 / 15 / 25 fps for converted gifs. lower means smaller files |
+| gif frame rate | auto | auto reads the clip's own frame rate from the mp4 (capped at 25 fps) and lowers it for long or large clips to keep files around 10–25 mb, never below 10 fps. 10 / 15 / 25 fps force a rate |
 
 ## how it works
 
 - **capture**: hooks `fetch` and `XMLHttpRequest` in the page and parses every graphql response (`TweetDetail`, `HomeTimeline`, `HomeLatestTimeline`, `UserTweets`, `UserMedia`, `SearchTimeline`, `Likes`, bookmarks, lists, …). it also reads the graphql payloads x-web inlines into the html on a direct page load. media is stored per post id, with quoted posts linked to their parent. both the legacy shape (`legacy.extended_entities.media`) and the x-web shape (`media_entities2`) are read.
 - **injection**: on every dom change (batched per animation frame) each top-level `<article>` gets at most one button, appended to its action bar and marked with `data-xsave`. the bar is found through the like button: `data-testid="like"` on the old layout, `data-engagement-action="like"` on x-web (selectors from [control-panel-for-twitter](https://github.com/insin/control-panel-for-twitter)'s `xweb:` commits). the button is created, never cloned from x's markup. when x recycles an article for another post, the button resets and hides if the new post has no media.
 - **downloads**: `GM_download` first, with a `fetch` + blob fallback.
-- **gif conversion**: the mp4 is decoded in a `<video>` element, sampled at ~15 fps and encoded by a small built-in encoder (median-cut palette + lzw). the encoder is created on the first gif download only. it's built in and not loaded from a cdn because x's csp (nonce-based `script-src` without `unsafe-eval`) blocks evaluating fetched code in the page.
+- **gif conversion**: the mp4 is decoded in a `<video>` element, sampled at the chosen frame rate and encoded by a small built-in encoder (median-cut palette + lzw). the encoder is created on the first gif download only. it's built in and not loaded from a cdn because x's csp (nonce-based `script-src` without `unsafe-eval`) blocks evaluating fetched code in the page.
 
 ## troubleshooting
 
