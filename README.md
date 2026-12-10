@@ -7,6 +7,7 @@ userscript for tampermonkey and violentmonkey. adds one download button to the a
 - **gifs**: converted in the browser to a real `.gif`, or kept as the raw mp4
 - **multi-media posts**: every item is downloaded, quoted posts included
 - **filenames**: `{user}-{id}-{n}.{ext}` by default, e.g. `jack-20-1.jpg`, customizable
+- **hover label**: says what you'll get, e.g. `Download image`, `Download 20 images`, `Download 2 images + 1 video`, `Download GIF as mp4`
 - **button states**: idle → loading (spinner) → done (green check) / fail (red x, resets after 3 s)
 
 ## install (windows 11)
@@ -41,6 +42,7 @@ open your userscript manager's menu on x.com and click **settings**. the panel f
 
 ## troubleshooting
 
+- **two buttons on every post**: two copies of the script are installed, usually the pre-rename `X Media Downloader` next to `xsave`. delete the old one in the manager's dashboard. since 1.1.1 a second copy of xsave itself stays inactive.
 - **button shows fail right away**: the post's data wasn't captured (e.g. the script was installed while the tab was open). reload the page.
 - **nothing downloads with tampermonkey**: settings → downloads (beta) → set download mode to **browser api** and make sure `jpg`, `png`, `webp`, `mp4` and `gif` are in the whitelist. the fetch fallback covers most other cases.
 - **debug**: open devtools (`f12`) → console and filter for `[xsave]`.

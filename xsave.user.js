@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xsave
 // @namespace    https://github.com/13c37/xsave
-// @version      1.1.1
+// @version      1.2.0
 // @description  One download button per post with media on x.com: original-quality photos, highest-bitrate videos, GIFs as real .gif. Works on the old and the new x-web layout.
 // @author       13c37
 // @license      MIT
@@ -413,14 +413,15 @@
   }
 
   const ICONS = {
-    idle: ['Download media', 'M12 4v11m-5-5 5 5 5-5M4 17v3h16v-3'],
+    idle: [null, 'M12 4v11m-5-5 5 5 5-5M4 17v3h16v-3'],
     loading: ['Downloading…', 'M12 3a9 9 0 1 0 9 9'],
     done: ['Downloaded', 'M5 12.5l4.5 4.5L19 7'],
     fail: ['Download failed', 'M7 7l10 10M17 7 7 17'],
   };
 
   function setState(btn, state) {
-    const [label, d] = ICONS[state];
+    const [fixed, d] = ICONS[state];
+    const label = fixed ?? (btn.dataset.label || 'Download media');
     btn.dataset.state = state;
     btn.title = label;
     btn.setAttribute('aria-label', label);
@@ -440,15 +441,10 @@
     return btn;
   }
 
-  async function onClick(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    const btn = e.currentTarget;
-    if (btn.dataset.state === 'loading') return;
+  function collectJobs(article, ids = tweetIds(article)) {
     const jobs = [];
     const seen = new Set();
-    const ids = [...tweetIds(btn.closest('article'))];
-    for (const [id, domUser] of settings.quoted ? ids : ids.slice(0, 1)) {
+    for (const [id, domUser] of settings.quoted ? ids : [...ids].slice(0, 1)) {
       const entry = media.get(id);
       entry?.items.forEach((item, i) => {
         if (seen.has(item.url)) return;
@@ -456,6 +452,29 @@
         jobs.push({ ...item, name: fileName(id, entry.user || domUser || 'x', i + 1, item.type) });
       });
     }
+    return jobs;
+  }
+
+  /** "Download image", "Download 4 images + 1 video", "Download GIF as mp4", … */
+  function describe(jobs) {
+    if (!jobs.length) return 'Download media';
+    const nouns = {
+      photo: ['image', 'images'],
+      video: ['video', 'videos'],
+      gif: settings.gifFormat === 'gif' ? ['GIF', 'GIFs'] : ['GIF as mp4', 'GIFs as mp4'],
+    };
+    const counts = {};
+    for (const { type } of jobs) counts[type] = (counts[type] || 0) + 1;
+    if (jobs.length === 1) return `Download ${nouns[jobs[0].type][0]}`;
+    return `Download ${Object.entries(counts).map(([type, n]) => `${n} ${nouns[type][n === 1 ? 0 : 1]}`).join(' + ')}`;
+  }
+
+  async function onClick(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    const btn = e.currentTarget;
+    if (btn.dataset.state === 'loading') return;
+    const jobs = collectJobs(btn.closest('article'));
     setState(btn, 'loading');
     try {
       if (!jobs.length) throw new Error('no media captured for this post yet, scroll or reload and retry');
@@ -482,9 +501,13 @@
     }
     // x recycles article nodes: reset the button when it now belongs to another post
     const main = ids.keys().next().value || '';
-    if (btn.dataset.tweet !== main) {
+    // the label follows the captured media, which can arrive after the button
+    const label = describe(collectJobs(article, ids));
+    if (btn.dataset.tweet !== main || btn.dataset.label !== label) {
+      if (btn.dataset.tweet !== main) btn.dataset.state = 'idle';
       btn.dataset.tweet = main;
-      setState(btn, 'idle');
+      btn.dataset.label = label;
+      if (btn.dataset.state === 'idle') setState(btn, 'idle');
     }
     btn.hidden = !show;
   }
