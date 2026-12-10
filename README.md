@@ -4,7 +4,7 @@
 [![greasy fork installs](https://img.shields.io/greasyfork/dt/610085?label=installs)](https://greasyfork.org/en/scripts/610085-xsave)
 [![license: mit](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-userscript for tampermonkey and violentmonkey. adds one download button to the action bar of every post with media on x.com, on both the old layout and the new x-web layout.
+download x (twitter) photos, videos and gifs in original quality: one download button in the action bar of every post with media, on the new x layout (x-web) and the old one.
 
 - **photos**: original quality (`name=orig`), real extension kept (jpg / png / webp)
 - **videos**: highest-bitrate mp4
