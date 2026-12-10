@@ -1,5 +1,7 @@
 # xsave
 
+[![greasy fork version](https://img.shields.io/greasyfork/v/610085?label=greasy%20fork)](https://greasyfork.org/en/scripts/610085-xsave)
+[![greasy fork installs](https://img.shields.io/greasyfork/dt/610085?label=installs)](https://greasyfork.org/en/scripts/610085-xsave)
 [![license: mit](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 userscript for tampermonkey and violentmonkey. adds one download button to the action bar of every post with media on x.com, on both the old layout and the new x-web layout.
@@ -16,7 +18,7 @@ userscript for tampermonkey and violentmonkey. adds one download button to the a
 
 1. install a userscript manager: [violentmonkey](https://violentmonkey.github.io/), [tampermonkey](https://www.tampermonkey.net/) or [scriptcat](https://docs.scriptcat.org/en/).
 2. chrome / edge only: open `chrome://extensions` (or `edge://extensions`), open your manager's **details** and enable **allow user scripts** (on older versions: turn on **developer mode** instead). without this, manifest v3 browsers don't run userscripts.
-3. install the script from the [latest github release](https://github.com/13c37/xsave/releases/latest/download/xsave.user.js), published automatically for every version ([all releases](https://github.com/13c37/xsave/releases)), then reload x.com.
+3. install the script from **[greasy fork](https://greasyfork.org/en/scripts/610085-xsave)** or from the [latest github release](https://github.com/13c37/xsave/releases/latest/download/xsave.user.js), published automatically for every version ([all releases](https://github.com/13c37/xsave/releases)), then reload x.com.
 
 updates arrive automatically through your userscript manager.
 

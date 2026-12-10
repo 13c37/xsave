@@ -34,13 +34,7 @@ everything written in this repo is lowercase: commit messages, pr titles and bod
 
 ### greasy fork
 
-the metadata block is greasy fork ready (`@name`, `@namespace`, `@version`, `@description`, `@license`, `@homepageURL`, `@supportURL`). to publish and sync from this repo:
-
-1. greasy fork → post a script → **import** and paste `https://raw.githubusercontent.com/13c37/xsave/main/xsave.user.js`.
-2. on the script's admin page, enable **sync from url** (or add the greasy fork webhook to this repo) so new versions are pulled automatically.
-3. use [GREASYFORK.md](GREASYFORK.md) as the additional info (markdown): sync it from `https://raw.githubusercontent.com/13c37/xsave/main/GREASYFORK.md` if the sync settings offer that, otherwise paste it.
-
-update `GREASYFORK.md` when user-facing text changes (and paste it again if it isn't synced).
+published as [script 610085](https://greasyfork.org/en/scripts/610085-xsave). it syncs automatically from `https://raw.githubusercontent.com/13c37/xsave/main/xsave.user.js`, so a merged version bump reaches greasy fork without manual steps. the additional info syncs from `https://raw.githubusercontent.com/13c37/xsave/main/GREASYFORK.md`; update that file when user-facing text changes.
 
 ### x's two layouts
 
