@@ -1,14 +1,14 @@
 // ==UserScript==
-// @name         X Media Downloader
-// @namespace    https://github.com/13c37/x-media-downloader
+// @name         xsave
+// @namespace    https://github.com/13c37/xsave
 // @version      1.0.0
 // @description  One download button per post with media on x.com: original-quality photos, highest-bitrate videos, GIFs as real .gif. Works on the old and the new x-web layout.
 // @author       13c37
 // @license      MIT
-// @homepageURL  https://github.com/13c37/x-media-downloader
-// @supportURL   https://github.com/13c37/x-media-downloader/issues
-// @downloadURL  https://raw.githubusercontent.com/13c37/x-media-downloader/main/x-media-downloader.user.js
-// @updateURL    https://raw.githubusercontent.com/13c37/x-media-downloader/main/x-media-downloader.user.js
+// @homepageURL  https://github.com/13c37/xsave
+// @supportURL   https://github.com/13c37/xsave/issues
+// @downloadURL  https://raw.githubusercontent.com/13c37/xsave/main/xsave.user.js
+// @updateURL    https://raw.githubusercontent.com/13c37/xsave/main/xsave.user.js
 // @match        https://x.com/*
 // @match        https://twitter.com/*
 // @exclude      https://x.com/i/flow/*
@@ -287,7 +287,7 @@
     try {
       await new Promise((onload, onerror) => GM_download({ url, name, onload, onerror, ontimeout: onerror }));
     } catch (err) {
-      console.warn('[xmd] GM_download failed, using fetch fallback', err);
+      console.warn('[xsave] GM_download failed, using fetch fallback', err);
       const res = await fetch(url);
       if (!res.ok) throw new Error(`${res.status} ${url}`);
       saveBlob(await res.blob(), name);
@@ -299,7 +299,7 @@
       try {
         return saveBlob(await mp4ToGif(url), `${name}.gif`);
       } catch (err) {
-        console.warn('[xmd] gif conversion failed, saving the mp4 instead', err);
+        console.warn('[xsave] gif conversion failed, saving the mp4 instead', err);
       }
     }
     await saveUrl(url, `${name}.${ext}`);
@@ -356,7 +356,7 @@
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('aria-hidden', 'true');
     svg.append(document.createElementNS(ns, 'path'));
-    const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'xmd-btn' });
+    const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'xsave-btn' });
     btn.append(svg);
     btn.addEventListener('click', onClick);
     setState(btn, 'idle');
@@ -384,7 +384,7 @@
       for (const job of jobs) await save(job);
       setState(btn, 'done');
     } catch (err) {
-      console.error('[xmd]', err);
+      console.error('[xsave]', err);
       setState(btn, 'fail');
       setTimeout(() => btn.dataset.state === 'fail' && setState(btn, 'idle'), 3000);
     }
@@ -395,11 +395,11 @@
     if (!bar) return;
     const ids = tweetIds(article);
     const show = !!article.querySelector(MEDIA_SELECTOR) || [...ids.keys()].some((id) => media.has(id));
-    let btn = bar.querySelector(':scope > .xmd-btn');
+    let btn = bar.querySelector(':scope > .xsave-btn');
     if (!btn) {
       if (!show) return;
       btn = createButton();
-      bar.dataset.xmd = '';
+      bar.dataset.xsave = '';
       bar.append(btn);
     }
     // x recycles article nodes: reset the button when it now belongs to another post
@@ -431,16 +431,16 @@
   }).observe(document, { childList: true, subtree: true });
 
   GM_addStyle(`
-    .xmd-btn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+    .xsave-btn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
       width: 34px; height: 34px; border-radius: 9999px; color: rgb(113, 118, 123); cursor: pointer; flex: none;
       transition: color .2s, background-color .2s; }
-    .xmd-btn[hidden] { display: none; }
-    .xmd-btn:hover, .xmd-btn:focus-visible { color: rgb(29, 155, 240); background-color: rgba(29, 155, 240, .1); }
-    .xmd-btn svg { width: 18.75px; height: 18.75px; fill: none; stroke: currentColor; stroke-width: 2;
+    .xsave-btn[hidden] { display: none; }
+    .xsave-btn:hover, .xsave-btn:focus-visible { color: rgb(29, 155, 240); background-color: rgba(29, 155, 240, .1); }
+    .xsave-btn svg { width: 18.75px; height: 18.75px; fill: none; stroke: currentColor; stroke-width: 2;
       stroke-linecap: round; stroke-linejoin: round; }
-    .xmd-btn[data-state="loading"] svg { animation: xmd-spin .8s linear infinite; }
-    .xmd-btn[data-state="done"] { color: rgb(0, 186, 124); }
-    .xmd-btn[data-state="fail"] { color: rgb(244, 33, 46); }
-    @keyframes xmd-spin { to { transform: rotate(360deg); } }
+    .xsave-btn[data-state="loading"] svg { animation: xsave-spin .8s linear infinite; }
+    .xsave-btn[data-state="done"] { color: rgb(0, 186, 124); }
+    .xsave-btn[data-state="fail"] { color: rgb(244, 33, 46); }
+    @keyframes xsave-spin { to { transform: rotate(360deg); } }
   `);
 })();
