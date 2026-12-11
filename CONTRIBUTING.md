@@ -36,7 +36,7 @@ published as [script 610085](https://greasyfork.org/en/scripts/610085-xsave). it
 
 ### demo
 
-`docs/demo.webp` is recorded by [`demo/record.py`](https://github.com/13c37/xtweaks/blob/main/demo/record.py) in xtweaks: the real script on a made-up post, with the same stage, size and pace as the demos of the other three repos. when the visible ui changes, re-record it there (`python demo/record.py xsave`) instead of swapping in a screen recording, so the four demos stay one set.
+`docs/demo.webp` is a crop of the same real screen recording as xtweaks' demo (normal browser, x's new layout, dark theme), so the set reads as one; see xtweaks' [contributing](https://github.com/13c37/xtweaks/blob/main/CONTRIBUTING.md#demo). re-capture when the visible ui changes; no mock pages.
 
 ### x's two layouts
 
