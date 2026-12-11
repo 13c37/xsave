@@ -6,6 +6,8 @@
 
 download x (twitter) photos, videos and gifs in original quality: one download button in the action bar of every post with media, on the new x layout (x-web) and the old one.
 
+![demo: one click on the download button saves every photo of the post in original quality](docs/demo.webp)
+
 - **photos**: original quality (`name=orig`), real extension kept (jpg / png / webp)
 - **videos**: highest-bitrate mp4
 - **gifs**: converted in the browser to a real `.gif`, or kept as the raw mp4

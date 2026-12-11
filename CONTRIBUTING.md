@@ -34,6 +34,10 @@ everything written in this repo is lowercase: commit messages, pr titles and bod
 
 published as [script 610085](https://greasyfork.org/en/scripts/610085-xsave). it syncs automatically from `https://raw.githubusercontent.com/13c37/xsave/main/xsave.user.js`, so a merged version bump reaches greasy fork without manual steps. the additional info syncs from `https://raw.githubusercontent.com/13c37/xsave/main/GREASYFORK.md`; update that file when user-facing text changes. the push webhook syncs both files on every push to `main`, so a change to `GREASYFORK.md` alone needs no version bump.
 
+### demo
+
+`docs/demo.webp` is recorded by [`demo/record.py`](https://github.com/13c37/xtweaks/blob/main/demo/record.py) in xtweaks: the real script on a made-up post, with the same stage, size and pace as the demos of the other three repos. when the visible ui changes, re-record it there (`python demo/record.py xsave`) instead of swapping in a screen recording, so the four demos stay one set.
+
 ### x's two layouts
 
 x serves the old react native client (`#react-root`, `data-testid`) or the new one (x-web: `<html data-app-version>`, no `data-testid`). both must keep working. notes and selectors: twOpenOriginalImage's [docs/x-new-ui-notes.md](https://github.com/13c37/twOpenOriginalImage/blob/main/docs/x-new-ui-notes.md); how xsave finds posts and media: [docs/how-it-works.md](docs/how-it-works.md).
