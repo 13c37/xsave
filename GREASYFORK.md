@@ -18,7 +18,7 @@
 ### related
 - [twOpenOriginalImage](https://greasyfork.org/en/scripts/606352-twopenoriginalimage): open all photos of a post in original size.
 - [xembed](https://greasyfork.org/en/scripts/610190-xembed): copy post links as embed links (fixupx, fxtwitter, vxtwitter) for discord.
-- [xtweaks](https://github.com/13c37/xtweaks): all three in one script, with a switch each.
+- [xtweaks](https://greasyfork.org/en/scripts/610378-xtweaks): all three in one script, with a switch each.
 
 the settings panels close each other.
 
