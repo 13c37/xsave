@@ -46,6 +46,10 @@ settings: userscript manager menu on x.com → **settings**. the panel follows x
 
 ## changelog
 
+### 1.4.3
+
+- settings: the panel follows x's theme while it is open (dark ↔ light), on both layouts.
+
 ### 1.4.2
 
 - settings: in dark mode the dropdowns and scrollbars are dark too, not light.
