@@ -32,7 +32,7 @@ everything written in this repo is lowercase: commit messages, pr titles and bod
 
 ### greasy fork
 
-published as [script 610085](https://greasyfork.org/en/scripts/610085-xsave). it syncs automatically from `https://raw.githubusercontent.com/13c37/xsave/main/xsave.user.js`, so a merged version bump reaches greasy fork without manual steps. the additional info syncs from `https://raw.githubusercontent.com/13c37/xsave/main/GREASYFORK.md`; update that file when user-facing text changes.
+published as [script 610085](https://greasyfork.org/en/scripts/610085-xsave). it syncs automatically from `https://raw.githubusercontent.com/13c37/xsave/main/xsave.user.js`, so a merged version bump reaches greasy fork without manual steps. the additional info syncs from `https://raw.githubusercontent.com/13c37/xsave/main/GREASYFORK.md`; update that file when user-facing text changes. the push webhook syncs both files on every push to `main`, so a change to `GREASYFORK.md` alone needs no version bump.
 
 ### x's two layouts
 
