@@ -22,6 +22,8 @@ download x (twitter) photos, videos and gifs in original quality: one download b
 
 updates arrive automatically through your userscript manager.
 
+want embed links and the photo viewer too? [xtweaks](https://github.com/13c37/xtweaks) has xembed, xsave and twOpenOriginalImage in one script, with a switch each. if both are installed, xtweaks leaves the download button to xsave, so nothing runs twice.
+
 ## usage
 
 click the download button in the action bar of a post. how it works inside: [docs/how-it-works.md](docs/how-it-works.md).
