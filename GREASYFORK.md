@@ -1,6 +1,8 @@
 **one download button per post with media on x.com.** original-quality photos, highest-bitrate videos, and gifs as real `.gif` files, with one click.
 
-<img src="https://raw.githubusercontent.com/13c37/xsave/main/docs/demo.webp" alt="demo: one click on the download button saves every photo of the post in original quality" width="800">
+<img src="https://raw.githubusercontent.com/13c37/xsave/main/docs/demo.webp" alt="demo: one click on the download button saves every photo of the post" width="410">
+
+<sub>demo artwork: @hex_termina, @shockyoupan</sub>
 
 **works on the new x layout** (the x-web redesign rolling out since november 2026) **and the old one.** nothing to set up.
 
