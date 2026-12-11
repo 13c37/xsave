@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xsave
 // @namespace    https://github.com/13c37/xsave
-// @version      1.4.2
+// @version      1.4.3
 // @description  One download button per post with media on x.com: original-quality photos, highest-bitrate videos, GIFs as real .gif. Works on the old and the new x-web layout.
 // @author       13c37
 // @license      MIT
@@ -164,6 +164,7 @@
     };
     const close = () => {
       overlay.remove();
+      theme.disconnect();
       document.removeEventListener('keydown', onKey, true);
       document.removeEventListener(PANEL_EVENT, onOtherPanel);
     };
@@ -191,6 +192,10 @@
           h('a', { href: 'https://github.com/13c37/xsave', target: '_blank', rel: 'noopener', textContent: 'github', className: 'xsave-link' }),
           button('save', 'xsave-primary', save),
           button('close', 'xsave-secondary', close))));
+    // follow x's theme while the panel is open: new x sets <html data-theme>, old x the body background
+    const theme = new MutationObserver(() => overlay.firstChild.classList.toggle('xsave-dark', isDark()));
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    theme.observe(document.body, { attributes: true, attributeFilter: ['style'] });
     fill(settings);
     document.addEventListener('keydown', onKey, true);
     document.addEventListener(PANEL_EVENT, onOtherPanel);
