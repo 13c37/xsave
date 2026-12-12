@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xsave
 // @namespace    https://github.com/13c37/xsave
-// @version      1.4.3
+// @version      1.5.0
 // @description  One download button per post with media on x.com: original-quality photos, highest-bitrate videos, GIFs as real .gif. Works on the old and the new x-web layout.
 // @author       13c37
 // @license      MIT
@@ -120,7 +120,7 @@
   /** [section, [[key, label, control, hint?]]]; control: 'switch' | 'text' | [[value, text]] */
   const FIELDS = [
     ['downloads', [
-      ['filename', 'file name', 'text', '{user} {id} {n} {date} {type} · / makes a subfolder'],
+      ['filename', 'file name', 'text', '{user} {id} {n} {date} {type} {filename} · / makes a subfolder'],
       ['quoted', 'include media of quoted posts', 'switch'],
     ]],
     ['gifs', [
@@ -205,9 +205,10 @@
   GM_registerMenuCommand('settings', openSettings);
 
   /** file name (may contain folders) from the user's template */
-  function fileName(id, user, n, type) {
+  function fileName(id, user, n, type, url) {
     const date = new Date(Number(BigInt(id) >> 22n) + 1288834974657).toISOString().slice(0, 10);
-    const tokens = { user, id, n, date, type };
+    const filename = url ? new URL(url).pathname.split('/').pop().replace(/\.\w+$/, '') : '';
+    const tokens = { user, id, n, date, type, filename };
     return settings.filename
       .replace(/\{(\w+)\}/g, (m, key) => tokens[key] ?? m)
       .split(/[/\\]/)
@@ -499,7 +500,7 @@
       entry?.items.forEach((item, i) => {
         if (seen.has(item.url)) return;
         seen.add(item.url);
-        jobs.push({ ...item, name: fileName(id, entry.user || domUser || 'x', i + 1, item.type) });
+        jobs.push({ ...item, name: fileName(id, entry.user || domUser || 'x', i + 1, item.type, item.url) });
       });
     }
     return jobs;
@@ -554,7 +555,10 @@
   function domPhotos(article) {
     const [id, user] = tweetIds(article).entries().next().value || [];
     const urls = [...new Set([...article.querySelectorAll('img[src*="//pbs.twimg.com/media/"]')].map((img) => img.src))];
-    return urls.map((src, i) => ({ ...toItem({ type: 'photo', media_url_https: src }), name: fileName(id || '0', user || 'x', i + 1, 'photo') }));
+    return urls.map((src, i) => {
+      const item = toItem({ type: 'photo', media_url_https: src });
+      return { ...item, name: fileName(id || '0', user || 'x', i + 1, 'photo', item.url) };
+    });
   }
 
   async function onClick(e) {
