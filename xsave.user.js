@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xsave
 // @namespace    https://github.com/13c37/xsave
-// @version      1.5.0
+// @version      1.6.0
 // @description  One download button per post with media on x.com: original-quality photos, highest-bitrate videos, GIFs as real .gif. Works on the old and the new x-web layout.
 // @author       13c37
 // @license      MIT
@@ -120,7 +120,7 @@
   /** [section, [[key, label, control, hint?]]]; control: 'switch' | 'text' | [[value, text]] */
   const FIELDS = [
     ['downloads', [
-      ['filename', 'file name', 'text', '{user} {id} {n} {date} {type} {filename} · / makes a subfolder'],
+      ['filename', 'file name', 'text', 'click a part below to add it'],
       ['quoted', 'include media of quoted posts', 'switch'],
     ]],
     ['gifs', [
@@ -128,6 +128,19 @@
       ['gifFps', 'gif frame rate', [['auto', 'auto (fits the clip)'], [10, '10 fps (smaller)'], [15, '15 fps'], [25, '25 fps (smoother)']]],
     ]],
   ];
+
+  /** the file name parts, as buttons under the file name field */
+  const TOKENS = [
+    ['user', 'user', "the poster's handle"],
+    ['id', 'id', "the post's number"],
+    ['n', 'n', 'number of the media in the post: 1, 2, 3 …'],
+    ['date', 'date', 'post date, yyyy-mm-dd'],
+    ['type', 'type', 'photo, video or gif'],
+    ['filename', 'filename', "x's own name of the media file"],
+    ['/', '/ folder', 'everything before it becomes a subfolder'],
+  ];
+  /** a real post, for the example under the file name field */
+  const SAMPLE = ['1866169380556706099', 'nasa', 1, 'photo', 'https://pbs.twimg.com/media/GeUH7xXWsAAx3Qz?format=jpg&name=orig', 'jpg'];
 
   function h(tag, props, ...children) {
     const el = Object.assign(document.createElement(tag), props);
@@ -157,10 +170,27 @@
         : control === 'text' ? h('input', { type: 'text', placeholder: DEFAULTS[key], spellcheck: false })
         : h('select', {}, ...control.map(([value, text]) => h('option', { value, textContent: text })));
       inputs[key] = input;
-      return h('label', { className: 'xsave-row' }, h('span', { textContent: label }, hint && h('small', { textContent: hint })), input);
+      const el = h('label', { className: 'xsave-row' }, h('span', { textContent: label }, hint && h('small', { textContent: hint })), input);
+      if (key !== 'filename') return el;
+      // live example of the result, and one button per part that adds it where the cursor is
+      const example = h('div', { className: 'xsave-example' });
+      const show = () => {
+        const [id, user, n, type, url, ext] = SAMPLE;
+        example.textContent = `→ ${fileName(id, user, n, type, url, input.value.trim() || DEFAULTS.filename)}.${ext}`;
+      };
+      input.addEventListener('input', show);
+      const add = (token) => {
+        input.focus();
+        input.setRangeText(token, input.selectionStart, input.selectionEnd, 'end');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      const parts = TOKENS.map(([token, text, title]) =>
+        button(text, 'xsave-token', () => add(token === '/' ? '/' : `{${token}}`), title));
+      return h('div', { className: 'xsave-name' }, el, h('div', { className: 'xsave-name-help' }, example, h('div', { className: 'xsave-tokens' }, ...parts)));
     };
     const fill = (values) => {
       for (const [key, input] of Object.entries(inputs)) input[input.type === 'checkbox' ? 'checked' : 'value'] = values[key];
+      inputs.filename.dispatchEvent(new Event('input'));
     };
     const close = () => {
       overlay.remove();
@@ -178,18 +208,18 @@
       close();
     };
     const onKey = (e) => e.key === 'Escape' && (e.stopPropagation(), close());
-    const button = (textContent, className, onclick) => h('button', { type: 'button', textContent, className, onclick });
+    const button = (textContent, className, onclick, title) => h('button', { type: 'button', textContent, className, onclick, title });
 
     const overlay = h('div', { className: 'xsave-overlay', onclick: (e) => { if (e.target === overlay) close(); } },
       h('div', { className: `xsave-panel${isDark() ? ' xsave-dark' : ''}`, role: 'dialog', ariaLabel: 'xsave settings' },
         h('header', {},
           h('h2', { textContent: 'xsave' }),
           h('span', { textContent: `v${GM_info.script.version}` }),
+          h('span', { className: 'xsave-by' }, 'by ', h('a', { href: 'https://github.com/13c37/xsave', target: '_blank', rel: 'noopener', textContent: '13c37', title: 'xsave on github' })),
           button('×', 'xsave-x', close)),
         h('main', {}, ...FIELDS.map(([title, rows]) => h('section', {}, h('h3', { textContent: title }), ...rows.map(row)))),
         h('footer', {},
-          button('reset to defaults', 'xsave-link', () => fill(DEFAULTS)),
-          h('a', { href: 'https://github.com/13c37/xsave', target: '_blank', rel: 'noopener', textContent: 'github', className: 'xsave-link' }),
+          button('reset to defaults', 'xsave-link xsave-reset', () => fill(DEFAULTS)),
           button('save', 'xsave-primary', save),
           button('close', 'xsave-secondary', close))));
     // follow x's theme while the panel is open: new x sets <html data-theme>, old x the body background
@@ -205,11 +235,11 @@
   GM_registerMenuCommand('settings', openSettings);
 
   /** file name (may contain folders) from the user's template */
-  function fileName(id, user, n, type, url) {
+  function fileName(id, user, n, type, url, template = settings.filename) {
     const date = new Date(Number(BigInt(id) >> 22n) + 1288834974657).toISOString().slice(0, 10);
     const filename = url ? new URL(url).pathname.split('/').pop().replace(/\.\w+$/, '') : '';
     const tokens = { user, id, n, date, type, filename };
-    return settings.filename
+    return template
       .replace(/\{(\w+)\}/g, (m, key) => tokens[key] ?? m)
       .split(/[/\\]/)
       .map((part) => part.replace(/[:*?"<>|\x00-\x1f]/g, '_').trim())
@@ -663,6 +693,11 @@
     .xsave-panel h3 { margin: 14px 0 4px; font-size: 17px; font-weight: 800; }
     .xsave-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; cursor: pointer; }
     .xsave-row small { display: block; color: var(--muted); font-size: 13px; }
+    .xsave-name-help { padding: 0 0 8px; }
+    .xsave-example { margin-bottom: 8px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+    .xsave-tokens { display: flex; flex-wrap: wrap; gap: 6px; }
+    .xsave-panel .xsave-token { padding: 3px 10px; border: 1px solid var(--line); border-radius: 9999px; color: var(--fg); font-size: 13px; }
+    .xsave-panel .xsave-token:hover { border-color: var(--accent); color: var(--accent); }
     .xsave-row input[type="text"], .xsave-row select { flex: none; width: 230px; padding: 8px 10px; border: 1px solid var(--line);
       border-radius: 6px; background: var(--bg); outline: none; }
     .xsave-row input[type="text"]:focus, .xsave-row select:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
@@ -675,7 +710,9 @@
     .xsave-panel button, .xsave-link { border: 0; background: none; cursor: pointer; text-decoration: none; }
     .xsave-link { color: var(--muted) !important; font-size: 14px; }
     .xsave-link:hover { text-decoration: underline; }
-    .xsave-panel footer a { margin-right: auto; }
+    .xsave-panel footer .xsave-reset { margin-right: auto; color: #f4212e !important; }
+    .xsave-panel .xsave-by a { color: var(--accent); font-weight: 700; text-decoration: none; }
+    .xsave-panel .xsave-by a:hover { text-decoration: underline; }
     .xsave-x { margin-left: auto; font-size: 26px !important; line-height: 1 !important; padding: 0 4px; }
     .xsave-primary, .xsave-secondary { padding: 8px 20px; border-radius: 9999px; font-weight: 700 !important; }
     .xsave-primary { background: var(--fg) !important; color: var(--bg) !important; }
