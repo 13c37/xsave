@@ -11,7 +11,7 @@
 - **videos** as the highest-bitrate mp4
 - **gifs** converted in the browser to a real `.gif`, or kept as x's mp4
 - **every item** of a post, media of quoted posts included (can be turned off)
-- **file names** like `jack-20-1.jpg`, customizable with `{user}`, `{id}`, `{n}`, `{date}`, `{type}` and subfolders
+- **file names** like `jack-20-1.jpg`, customizable with `{user}`, `{id}`, `{n}`, `{date}`, `{type}`, `{filename}` and subfolders
 - the button matches x's own icons and its hover label says what you'll get, e.g. `Download 2 images + 1 video`
 
 ### usage
