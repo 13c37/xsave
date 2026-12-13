@@ -4,7 +4,7 @@
 [![greasy fork installs](https://img.shields.io/greasyfork/dt/610085?label=installs)](https://greasyfork.org/en/scripts/610085-xsave)
 [![license: mit](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-download x (twitter) photos, videos and gifs in original quality: one download button in the action bar of every post with media, on the new x layout (x-web) and the old one.
+download x (twitter) photos, videos and gifs in original quality: one download button in the action bar of every post with media and in the media viewer, on the new x layout (x-web) and the old one.
 
 ![demo: one click on the download button saves every photo of the post](docs/demo.webp)
 
@@ -30,7 +30,7 @@ want embed links and the photo viewer too? [xtweaks](https://github.com/13c37/xt
 
 ## usage
 
-click the download button in the action bar of a post. how it works inside: [docs/how-it-works.md](docs/how-it-works.md).
+click the download button in the action bar of a post, or next to share when a video or photo is open full screen. how it works inside: [docs/how-it-works.md](docs/how-it-works.md).
 
 settings: userscript manager menu on x.com → **settings**. the panel follows x's light / dark theme, and opening it closes the settings panels of [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) and [xembed](https://github.com/13c37/xembed) (and vice versa) so they never stack. changes save as you make them, **reset to defaults** asks once more before it resets, and `esc` closes it.
 
@@ -49,6 +49,10 @@ settings: userscript manager menu on x.com → **settings**. the panel follows x
 - **debug**: open devtools (`f12`) → console and filter for `[xsave]`.
 
 ## changelog
+
+### 1.7.0
+
+- the download button also shows in x's media viewer (a video or photo opened full screen), next to share, and saves that post's media
 
 ### 1.6.1
 
