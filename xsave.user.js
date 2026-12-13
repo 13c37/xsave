@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xsave
 // @namespace    https://github.com/13c37/xsave
-// @version      1.6.0
+// @version      1.6.1
 // @description  One download button per post with media on x.com: original-quality photos, highest-bitrate videos, GIFs as real .gif. Works on the old and the new x-web layout.
 // @author       13c37
 // @license      MIT
@@ -192,44 +192,79 @@
       for (const [key, input] of Object.entries(inputs)) input[input.type === 'checkbox' ? 'checked' : 'value'] = values[key];
       inputs.filename.dispatchEvent(new Event('input'));
     };
-    const close = () => {
-      overlay.remove();
-      theme.disconnect();
-      document.removeEventListener('keydown', onKey, true);
-      document.removeEventListener(PANEL_EVENT, onOtherPanel);
-    };
-    const onOtherPanel = () => announcing || close();
+    // changes save as they are made (switches act at once); see 13c37/xtweaks docs/settings-panel.md
+    let filling = true;
     const save = () => {
+      if (filling) return;
       for (const [key, input] of Object.entries(inputs)) {
         const value = input.type === 'checkbox' ? input.checked : input.value.trim();
         settings[key] = value === '' ? DEFAULTS[key] : /^\d+$/.test(value) ? Number(value) : value;
       }
       GM_setValue('settings', { ...settings });
-      close();
     };
-    const onKey = (e) => e.key === 'Escape' && (e.stopPropagation(), close());
+    const close = () => {
+      overlay.remove();
+      theme.disconnect();
+      clearTimeout(resetTimer);
+      document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener(PANEL_EVENT, onOtherPanel);
+    };
+    const onOtherPanel = () => announcing || close();
+    // keep tab inside the dialog
+    const trapTab = (e) => {
+      const all = [...panel.querySelectorAll('a[href], button, input, select')].filter((el) => !el.disabled && el.offsetParent);
+      const first = all[0];
+      const last = all[all.length - 1];
+      const at = document.activeElement;
+      if (e.shiftKey && (at === first || at === panel)) (e.preventDefault(), last.focus());
+      else if (!e.shiftKey && at === last) (e.preventDefault(), first.focus());
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') (e.stopPropagation(), close());
+      else if (e.key === 'Tab') trapTab(e);
+    };
     const button = (textContent, className, onclick, title) => h('button', { type: 'button', textContent, className, onclick, title });
+    // reset applies at once, so it asks twice
+    let resetTimer;
+    const resetLabel = 'reset to defaults';
+    const reset = button(resetLabel, 'xsave-link xsave-reset', () => {
+      if (reset.textContent === resetLabel) {
+        reset.textContent = 'click again to reset';
+        resetTimer = setTimeout(() => (reset.textContent = resetLabel), 3000);
+        return;
+      }
+      clearTimeout(resetTimer);
+      reset.textContent = resetLabel;
+      filling = true;
+      fill(DEFAULTS);
+      filling = false;
+      save();
+    });
+    const link = (href, textContent, title) => h('a', { href, textContent, title, target: '_blank', rel: 'noopener' });
 
-    const overlay = h('div', { className: 'xsave-overlay', onclick: (e) => { if (e.target === overlay) close(); } },
-      h('div', { className: `xsave-panel${isDark() ? ' xsave-dark' : ''}`, role: 'dialog', ariaLabel: 'xsave settings' },
-        h('header', {},
-          h('h2', { textContent: 'xsave' }),
-          h('span', { textContent: `v${GM_info.script.version}` }),
-          h('span', { className: 'xsave-by' }, 'by ', h('a', { href: 'https://github.com/13c37/xsave', target: '_blank', rel: 'noopener', textContent: '13c37', title: 'xsave on github' })),
-          button('×', 'xsave-x', close)),
-        h('main', {}, ...FIELDS.map(([title, rows]) => h('section', {}, h('h3', { textContent: title }), ...rows.map(row)))),
-        h('footer', {},
-          button('reset to defaults', 'xsave-link xsave-reset', () => fill(DEFAULTS)),
-          button('save', 'xsave-primary', save),
-          button('close', 'xsave-secondary', close))));
+    const panel = h('div', { className: `xsave-panel${isDark() ? ' xsave-dark' : ''}`, role: 'dialog', ariaModal: 'true', tabIndex: -1 },
+      h('header', {},
+        h('h2', { id: 'xsave-title' }, link('https://github.com/13c37/xsave', 'xsave', 'xsave on github'),
+          h('span', { className: 'xsave-version', textContent: `v${GM_info.script.version}` })),
+        h('button', { type: 'button', className: 'xsave-x', ariaLabel: 'close', title: 'close', onclick: close })),
+      h('main', {}, ...FIELDS.map(([title, rows]) => h('section', {}, h('h3', { textContent: title }), ...rows.map(row)))),
+      h('footer', {},
+        reset,
+        h('span', { className: 'xsave-by' }, 'maintained by ', link('https://github.com/13c37', '13c37', '13c37 on github'))));
+    panel.setAttribute('aria-labelledby', 'xsave-title');
+    const overlay = h('div', { className: 'xsave-overlay', onclick: (e) => { if (e.target === overlay) close(); } }, panel);
     // follow x's theme while the panel is open: new x sets <html data-theme>, old x the body background
-    const theme = new MutationObserver(() => overlay.firstChild.classList.toggle('xsave-dark', isDark()));
+    const theme = new MutationObserver(() => panel.classList.toggle('xsave-dark', isDark()));
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     theme.observe(document.body, { attributes: true, attributeFilter: ['style'] });
+    overlay.addEventListener('change', save);
+    overlay.addEventListener('input', save);
     fill(settings);
+    filling = false;
     document.addEventListener('keydown', onKey, true);
     document.addEventListener(PANEL_EVENT, onOtherPanel);
     document.body.append(overlay);
+    panel.focus();
   }
 
   GM_registerMenuCommand('settings', openSettings);
@@ -680,18 +715,24 @@
     .xsave-overlay { position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center; background: rgba(91, 112, 131, .4);
       font: 15px/1.35 var(--x-font-sans, TwitterChirp, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif); }
     .xsave-panel { color-scheme: light; --bg: #fff; --fg: #0f1419; --muted: #536471; --line: #cfd9de; --accent: var(--x-fg-brand, #1d9bf0);
-      box-sizing: border-box; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+      box-sizing: border-box; width: min(600px, calc(100vw - 32px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px);
+      overflow: auto; overscroll-behavior: contain; outline: none;
       background: var(--bg); color: var(--fg); border-radius: 16px; box-shadow: 0 8px 28px rgba(0, 0, 0, .25); }
     .xsave-panel.xsave-dark { color-scheme: dark; --bg: #000; --fg: #e7e9ea; --muted: #71767b; --line: #333639; box-shadow: 0 0 0 1px #333639, 0 8px 28px rgba(0, 0, 0, .5); }
     .xsave-panel * { box-sizing: border-box; font: inherit; color: inherit; }
-    .xsave-panel header, .xsave-panel footer { display: flex; align-items: center; gap: 12px; padding: 14px 20px; }
-    .xsave-panel header { border-bottom: 1px solid var(--line); }
-    .xsave-panel footer { border-top: 1px solid var(--line); }
-    .xsave-panel h2 { margin: 0; font-size: 20px; font-weight: 800; }
-    .xsave-panel header span { color: var(--muted); font-size: 13px; }
+    /* solid bars: nothing see-through (13c37/xtweaks docs/settings-panel.md) */
+    .xsave-panel header, .xsave-panel footer { position: sticky; z-index: 1; display: flex; align-items: center; gap: 12px; background: var(--bg); }
+    .xsave-panel header { top: 0; height: 53px; padding: 0 12px 0 20px; border-bottom: 1px solid var(--line); }
+    .xsave-panel footer { bottom: 0; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 12px 20px;
+      border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+    .xsave-panel h2 { display: flex; align-items: baseline; gap: 8px; min-width: 0; margin: 0 auto 0 0; }
+    .xsave-panel h2 a { font-size: 17px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+    .xsave-panel h2 a:hover, .xsave-by a:hover { text-decoration: underline; }
+    .xsave-version { color: var(--muted); font-size: 13px; }
+    .xsave-panel .xsave-by a { color: inherit; text-decoration: none; }
     .xsave-panel main { padding: 4px 20px 12px; }
     .xsave-panel h3 { margin: 14px 0 4px; font-size: 17px; font-weight: 800; }
-    .xsave-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; cursor: pointer; }
+    .xsave-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 8px 0; cursor: pointer; }
     .xsave-row small { display: block; color: var(--muted); font-size: 13px; }
     .xsave-name-help { padding: 0 0 8px; }
     .xsave-example { margin-bottom: 8px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
@@ -710,13 +751,22 @@
     .xsave-panel button, .xsave-link { border: 0; background: none; cursor: pointer; text-decoration: none; }
     .xsave-link { color: var(--muted) !important; font-size: 14px; }
     .xsave-link:hover { text-decoration: underline; }
-    .xsave-panel footer .xsave-reset { margin-right: auto; color: #f4212e !important; }
-    .xsave-panel .xsave-by a { color: var(--accent); font-weight: 700; text-decoration: none; }
-    .xsave-panel .xsave-by a:hover { text-decoration: underline; }
-    .xsave-x { margin-left: auto; font-size: 26px !important; line-height: 1 !important; padding: 0 4px; }
-    .xsave-primary, .xsave-secondary { padding: 8px 20px; border-radius: 9999px; font-weight: 700 !important; }
-    .xsave-primary { background: var(--fg) !important; color: var(--bg) !important; }
-    .xsave-secondary { border: 1px solid var(--line) !important; }
+    .xsave-panel footer .xsave-reset { padding: 0; color: #f4212e !important; font-size: 13px; }
+    .xsave-panel :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    /* round icon button, the cross drawn in css: no svg markup for x's trusted types */
+    .xsave-panel .xsave-x { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; transition: background-color .2s; }
+    .xsave-panel .xsave-x:hover { background: color-mix(in srgb, var(--fg) 10%, transparent); }
+    .xsave-x::before, .xsave-x::after { content: ""; position: absolute; top: 17px; left: 9px; width: 18px; height: 2px; border-radius: 1px;
+      background: var(--fg); transform: rotate(45deg); }
+    .xsave-x::after { transform: rotate(-45deg); }
+    /* small screens: fill the screen, stack text fields and selects under their label */
+    @media (max-width: 600px) {
+      .xsave-overlay { place-items: stretch; }
+      .xsave-panel { width: 100vw; max-height: none; height: 100vh; height: 100dvh; border-radius: 0; }
+      .xsave-row:has(input[type="text"], select) { flex-direction: column; align-items: stretch; gap: 8px; }
+      .xsave-row input[type="text"], .xsave-row select { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) { .xsave-panel *, .xsave-panel *::before { transition: none !important; } }
     @keyframes xsave-spin { to { transform: rotate(360deg); } }
   `);
 })();

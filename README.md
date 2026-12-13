@@ -50,6 +50,12 @@ settings: userscript manager menu on x.com → **settings**. the panel follows x
 
 ## changelog
 
+### 1.6.1
+
+- settings panel, new layout shared by all 13c37 scripts: name (links to github) and version top left, close top right; reset to defaults bottom left, maintained by 13c37 bottom right
+- changes save as you make them, no save button anymore. reset asks once more before it resets
+- solid header and footer, a bit wider (600px), taller rows, keyboard focus stays in the panel; on small screens it fills the screen and fields sit under their label
+
 ### 1.6.0
 
 - settings: the file name field shows a live example of the result, and buttons for each part (user, id, n, date, type, filename, / folder) add it where the cursor is; hover one for what it means
