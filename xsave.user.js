@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xsave
 // @namespace    https://github.com/13c37/xsave
-// @version      1.6.0
+// @version      1.6.1
 // @description  One download button per post with media on x.com: original-quality photos, highest-bitrate videos, GIFs as real .gif. Works on the old and the new x-web layout.
 // @author       13c37
 // @license      MIT
@@ -212,16 +212,16 @@
 
     const overlay = h('div', { className: 'xsave-overlay', onclick: (e) => { if (e.target === overlay) close(); } },
       h('div', { className: `xsave-panel${isDark() ? ' xsave-dark' : ''}`, role: 'dialog', ariaLabel: 'xsave settings' },
+        // laid out like x's own dialogs: close on the left, title, the main action on the right
         h('header', {},
+          h('button', { type: 'button', className: 'xsave-x', ariaLabel: 'close', title: 'close', onclick: close }),
           h('h2', { textContent: 'xsave' }),
-          h('span', { textContent: `v${GM_info.script.version}` }),
-          h('span', { className: 'xsave-by' }, 'by ', h('a', { href: 'https://github.com/13c37/xsave', target: '_blank', rel: 'noopener', textContent: '13c37', title: 'xsave on github' })),
-          button('×', 'xsave-x', close)),
+          button('save', 'xsave-primary', save)),
         h('main', {}, ...FIELDS.map(([title, rows]) => h('section', {}, h('h3', { textContent: title }), ...rows.map(row)))),
         h('footer', {},
-          button('reset to defaults', 'xsave-link xsave-reset', () => fill(DEFAULTS)),
-          button('save', 'xsave-primary', save),
-          button('close', 'xsave-secondary', close))));
+          h('span', { className: 'xsave-meta' }, `v${GM_info.script.version} · `,
+            h('a', { href: 'https://github.com/13c37/xsave', target: '_blank', rel: 'noopener', textContent: 'github', title: 'xsave on github' })),
+          button('reset to defaults', 'xsave-link xsave-reset', () => fill(DEFAULTS)))));
     // follow x's theme while the panel is open: new x sets <html data-theme>, old x the body background
     const theme = new MutationObserver(() => overlay.firstChild.classList.toggle('xsave-dark', isDark()));
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -684,11 +684,11 @@
       background: var(--bg); color: var(--fg); border-radius: 16px; box-shadow: 0 8px 28px rgba(0, 0, 0, .25); }
     .xsave-panel.xsave-dark { color-scheme: dark; --bg: #000; --fg: #e7e9ea; --muted: #71767b; --line: #333639; box-shadow: 0 0 0 1px #333639, 0 8px 28px rgba(0, 0, 0, .5); }
     .xsave-panel * { box-sizing: border-box; font: inherit; color: inherit; }
-    .xsave-panel header, .xsave-panel footer { display: flex; align-items: center; gap: 12px; padding: 14px 20px; }
-    .xsave-panel header { border-bottom: 1px solid var(--line); }
-    .xsave-panel footer { border-top: 1px solid var(--line); }
+    .xsave-panel header, .xsave-panel footer { position: sticky; z-index: 1; display: flex; align-items: center; gap: 12px;
+      background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(12px); }
+    .xsave-panel header { top: 0; height: 53px; padding: 0 16px 0 12px; }
+    .xsave-panel footer { bottom: 0; padding: 12px 20px; }
     .xsave-panel h2 { margin: 0; font-size: 20px; font-weight: 800; }
-    .xsave-panel header span { color: var(--muted); font-size: 13px; }
     .xsave-panel main { padding: 4px 20px 12px; }
     .xsave-panel h3 { margin: 14px 0 4px; font-size: 17px; font-weight: 800; }
     .xsave-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; cursor: pointer; }
@@ -710,13 +710,18 @@
     .xsave-panel button, .xsave-link { border: 0; background: none; cursor: pointer; text-decoration: none; }
     .xsave-link { color: var(--muted) !important; font-size: 14px; }
     .xsave-link:hover { text-decoration: underline; }
-    .xsave-panel footer .xsave-reset { margin-right: auto; color: #f4212e !important; }
-    .xsave-panel .xsave-by a { color: var(--accent); font-weight: 700; text-decoration: none; }
-    .xsave-panel .xsave-by a:hover { text-decoration: underline; }
-    .xsave-x { margin-left: auto; font-size: 26px !important; line-height: 1 !important; padding: 0 4px; }
-    .xsave-primary, .xsave-secondary { padding: 8px 20px; border-radius: 9999px; font-weight: 700 !important; }
-    .xsave-primary { background: var(--fg) !important; color: var(--bg) !important; }
-    .xsave-secondary { border: 1px solid var(--line) !important; }
+    .xsave-panel footer .xsave-reset { margin-left: auto; color: #f4212e !important; }
+    .xsave-meta { color: var(--muted); font-size: 14px; }
+    .xsave-panel .xsave-meta a { color: inherit; text-decoration: none; }
+    .xsave-panel .xsave-meta a:hover { text-decoration: underline; }
+    /* round icon button, the cross drawn in css: no svg markup for x's trusted types */
+    .xsave-panel .xsave-x { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; transition: background-color .2s; }
+    .xsave-panel .xsave-x:hover { background: color-mix(in srgb, var(--fg) 10%, transparent); }
+    .xsave-x::before, .xsave-x::after { content: ""; position: absolute; top: 17px; left: 9px; width: 18px; height: 2px; border-radius: 1px;
+      background: var(--fg); transform: rotate(45deg); }
+    .xsave-x::after { transform: rotate(-45deg); }
+    .xsave-primary { margin-left: auto; padding: 8px 16px; border-radius: 9999px; font-weight: 700 !important;
+      background: var(--fg) !important; color: var(--bg) !important; }
     @keyframes xsave-spin { to { transform: rotate(360deg); } }
   `);
 })();

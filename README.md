@@ -50,6 +50,10 @@ settings: userscript manager menu on x.com → **settings**. the panel follows x
 
 ## changelog
 
+### 1.6.1
+
+- settings panel: laid out like x's own dialogs, close on the left, title, save on the right. version and the github link moved to the footer, the duplicate close and save buttons are gone
+
 ### 1.6.0
 
 - settings: the file name field shows a live example of the result, and buttons for each part (user, id, n, date, type, filename, / folder) add it where the cursor is; hover one for what it means

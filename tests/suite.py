@@ -355,13 +355,13 @@ async def settings(p):
     menu = await ev(pg, '() => window.__menu.map((m) => m.name)')
     check('S1 settings: one menu command', menu == ['settings'], menu)
     panel = "() => { const o = document.querySelector('.xsave-overlay'); if (!o) return null; const q = (s) => o.querySelector(s);" \
-            " const sel = o.querySelectorAll('select'); return { dark: q('.xsave-panel').classList.contains('xsave-dark'), scheme: getComputedStyle(q('select')).colorScheme, version: q('header span').textContent," \
+            " const sel = o.querySelectorAll('select'); return { dark: q('.xsave-panel').classList.contains('xsave-dark'), scheme: getComputedStyle(q('select')).colorScheme, version: q('.xsave-meta').textContent," \
             " filename: q('input[type=text]').value, quoted: q('.xsave-switch').checked, gifFormat: sel[0].value, gifFps: sel[1].value }; }"
     async def open_panel():
         await ev(pg, '() => window.__menu[0].fn()'); await pg.wait_for_timeout(100)
         return await ev(pg, panel)
     got = await open_panel()
-    defaults = {'dark': True, 'scheme': 'dark', 'version': 'vTEST', 'filename': '{user}-{id}-{n}', 'quoted': True, 'gifFormat': 'gif', 'gifFps': 'auto'}
+    defaults = {'dark': True, 'scheme': 'dark', 'version': 'vTEST · github', 'filename': '{user}-{id}-{n}', 'quoted': True, 'gifFormat': 'gif', 'gifFps': 'auto'}
     check('S2 settings: panel opens with the defaults, dark like x, native controls dark too', got == defaults, got)
     opened = await ev(pg, 'window.__opened')
     check("S3 settings: opening tells other panels (twOpenOriginalImage) to close", opened == 1, opened)
@@ -400,7 +400,7 @@ async def settings(p):
     check('S11 settings: kept after a reload', got == {**defaults, 'filename': saved['filename'], 'quoted': False, 'gifFormat': 'mp4', 'gifFps': '15'}, got)
     await pg.click('.xsave-overlay button:text("reset to defaults")')
     got = await ev(pg, panel)
-    await pg.click('.xsave-overlay .xsave-secondary'); await pg.wait_for_timeout(100)
+    await pg.click('.xsave-overlay .xsave-x'); await pg.wait_for_timeout(100)
     stored = await ev(pg, "() => JSON.parse(localStorage.getItem('gm:settings'))")
     check('S12 settings: reset refills the form, close without save keeps the stored values',
           got == defaults and stored == saved and await ev(pg, panel) is None, (got, stored))
@@ -451,10 +451,12 @@ async def settings(p):
     await pg.click('.xsave-overlay button:text("reset to defaults")')
     got = await example()
     check('S21 file name helper: reset refreshes the example', got == '→ nasa-1866169380556706099-1.jpg', got)
-    got = await ev(pg, "() => { const o = document.querySelector('.xsave-overlay'); const a = o.querySelector('header .xsave-by a'); const r = o.querySelector('.xsave-reset');"
-                       " return [a.closest('.xsave-by').textContent, a.href, getComputedStyle(r).color, !!o.querySelector('footer a')]; }")
-    check('S23 settings: header says by 13c37 linking the repo, reset is red, no github link in the footer',
-          got == ['by 13c37', 'https://github.com/13c37/xsave', 'rgb(244, 33, 46)', False], got)
+    got = await ev(pg, "() => { const o = document.querySelector('.xsave-overlay'), hd = o.querySelector('header'), a = o.querySelector('footer .xsave-meta a'), r = o.querySelector('.xsave-reset');"
+                       " return { header: [...hd.children].map((e) => e.className || e.tagName), link: a.href, text: a.textContent, red: getComputedStyle(r).color,"
+                       "  line: getComputedStyle(hd).borderBottomWidth, height: Math.round(hd.getBoundingClientRect().height), close: o.querySelector('.xsave-x').ariaLabel }; }")
+    check('S23 settings: header is close, title, save like x; footer has version and the repo link, reset is red',
+          got == {'header': ['xsave-x', 'H2', 'xsave-primary'], 'link': 'https://github.com/13c37/xsave', 'text': 'github', 'red': 'rgb(244, 33, 46)',
+                  'line': '0px', 'height': 53, 'close': 'close'}, got)
     check('S22 file name helper: no page errors', not st['errs'], st['errs'][:2])
     await b.close()
 
