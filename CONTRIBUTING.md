@@ -42,6 +42,10 @@ published as [script 610085](https://greasyfork.org/en/scripts/610085-xsave). it
 
 x serves the old react native client (`#react-root`, `data-testid`) or the new one (x-web: `<html data-app-version>`, no `data-testid`). both must keep working. notes and selectors: twOpenOriginalImage's [docs/x-new-ui-notes.md](https://github.com/13c37/twOpenOriginalImage/blob/main/docs/x-new-ui-notes.md); how xsave finds posts and media: [docs/how-it-works.md](docs/how-it-works.md).
 
+### where the button goes
+
+the button sits wherever x shows a share button for a post with media: in an article's action bar, otherwise right after the share button. anchor new places on share, not on routes; places without a post or without media get none. details: [docs/how-it-works.md](docs/how-it-works.md).
+
 ### testing setup
 
 maintainer: violentmonkey on helium (chromium, windows), 1440p at 125 % and 1080p, dark and light themes.

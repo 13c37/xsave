@@ -15,7 +15,7 @@
 - the button matches x's own icons and its hover label says what you'll get, e.g. `Download 2 images + 1 video`
 
 ### usage
-- click the download button in a post's action bar, or next to share when a video or photo is open full screen
+- click the download button next to share: in a post's action bar, in the full-screen viewer and in the full-screen media feed
 - settings: userscript manager menu → **settings**
 - tampermonkey: for subfolders, set settings → downloads → download mode to **browser api**
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xsave
 // @namespace    https://github.com/13c37/xsave
-// @version      1.7.0
+// @version      1.8.0
 // @description  One download button per post with media on x.com: original-quality photos, highest-bitrate videos, GIFs as real .gif. Works on the old and the new x-web layout.
 // @author       13c37
 // @license      MIT
@@ -61,9 +61,23 @@
     }
   }
 
+  /** media key in a thumbnail / photo url (video poster, img src, media_url_https) */
+  const mediaKey = (url) => /\/(?:amplify_video_thumb|ext_tw_video_thumb|tweet_video_thumb|media)\/([\w-]+)/.exec(url || '')?.[1];
+
+  /** media key → post id, so a share row outside any article (immersive feed) finds its post from the media it shows */
+  const keys = new Map();
+  function addKeys(id, list) {
+    for (const m of list) {
+      const key = mediaKey(m?.media_url_https);
+      if (key) keys.set(key, id);
+    }
+  }
+
   function addTweet(t) {
     const user = t.core?.user_results?.result;
-    const items = (t.media_entities2 ?? t.legacy?.extended_entities?.media ?? []).map(toItem).filter(Boolean);
+    const raw = t.media_entities2 ?? t.legacy?.extended_entities?.media ?? [];
+    addKeys(t.rest_id, raw);
+    const items = raw.map(toItem).filter(Boolean);
     if (items.length) media.set(t.rest_id, { user: user?.core?.screen_name ?? user?.legacy?.screen_name, items });
     const q = quotedId(t);
     if (q) quotes.set(t.rest_id, q);
@@ -504,11 +518,24 @@
   // old layout: data-testid; x-web: data-engagement-action (see insin/control-panel-for-twitter "xweb:" commits)
   const LIKE_SELECTOR = '[data-testid="like"], [data-testid="unlike"], [data-engagement-action="like"]';
 
-  // x's media viewer (/user/status/id/photo/n or /video/n): its action row sits under the media, outside any article
-  const VIEWER = /\/status\/\d+\/(?:photo|video)\/\d+/;
+  // every share button of a post gets the download button next to it; outside articles (media viewer, immersive feed)
+  // the share row is found from share itself, not from the route
+  const SHARE_SELECTOR = '[data-engagement-action="share"], [aria-label="Share post"]';
 
-  /** status ids in an article (own, links, quotes) → author handle seen in the dom; without an article, the post in the url */
-  function tweetIds(article) {
+  /** the media a share row outside any article belongs to: the nearest ancestor that shows media and holds no other post's share */
+  function mediaScope(el) {
+    for (let n = el.parentElement, i = 0; n && i < 12; n = n.parentElement, i++) {
+      if (n.querySelectorAll(SHARE_SELECTOR).length > 1) return null;
+      if (n.querySelector(MEDIA_SELECTOR)) return n;
+    }
+    return null;
+  }
+
+  /**
+   * status ids in an article (own, links, quotes) → author handle seen in the dom; without an article, the post whose
+   * media the share row's scope shows, else the post in the url
+   */
+  function tweetIds(article, scope) {
     const ids = new Map();
     const add = (href) => {
       const m = STATUS.exec(href || '');
@@ -517,6 +544,11 @@
     if (article) {
       add(article.closest('[data-href]')?.getAttribute('data-href'));
       for (const a of article.querySelectorAll('a[href*="/status/"]')) add(a.getAttribute('href'));
+    } else if (scope) {
+      for (const el of scope.querySelectorAll(MEDIA_SELECTOR)) {
+        const id = keys.get(mediaKey(el.poster || el.src));
+        if (id && !ids.has(id)) ids.set(id, '');
+      }
     }
     if (!ids.size) add(location.pathname);
     for (const id of ids.keys()) {
@@ -605,6 +637,7 @@
   /** fills in a post the graphql capture missed (rendered before the hook, other endpoints) from x's public embed api */
   async function resolve(id) {
     const add = (t) => {
+      addKeys(t.id_str, t?.mediaDetails || []);
       const items = (t?.mediaDetails || []).map(toItem).filter(Boolean);
       if (items.length) media.set(t.id_str, { user: t.user?.screen_name, items });
       if (t?.quoted_tweet?.id_str) {
@@ -638,12 +671,13 @@
     const btn = e.currentTarget;
     if (btn.dataset.state === 'loading') return;
     const article = btn.closest('article');
+    const scope = article ? null : mediaScope(btn);
     setState(btn, 'loading');
     try {
-      let jobs = collectJobs(article);
+      let jobs = collectJobs(article, tweetIds(article, scope));
       if (!jobs.length) {
-        for (const id of tweetIds(article).keys()) if (!media.has(id)) await resolve(id);
-        jobs = collectJobs(article);
+        for (const id of tweetIds(article, scope).keys()) if (!media.has(id)) await resolve(id);
+        jobs = collectJobs(article, tweetIds(article, scope));
       }
       if (!jobs.length) jobs = domPhotos(article);
       if (!jobs.length) throw new Error('no downloadable media found for this post');
@@ -656,17 +690,24 @@
     }
   }
 
-  /** article: the post; null for the media viewer's row, which always shows media */
-  function process(article, bar = actionBar(article)) {
+  /**
+   * article: the post, its button goes at the end of its action bar. null for a share row outside any article
+   * (media viewer, immersive feed): the button goes right after share, and shows when the row has media and a post
+   */
+  function process(article, bar = actionBar(article), share = null) {
     if (!bar) return;
-    const ids = tweetIds(article);
-    const show = !article || !!article.querySelector(MEDIA_SELECTOR) || [...ids.keys()].some((id) => media.has(id));
+    const scope = article ? null : mediaScope(bar);
+    const ids = tweetIds(article, scope);
+    const show = article
+      ? !!article.querySelector(MEDIA_SELECTOR) || [...ids.keys()].some((id) => media.has(id))
+      : !!scope && ids.size > 0;
     let btn = bar.querySelector(':scope > .xsave-btn');
     if (!btn) {
       if (!show) return;
       btn = createButton();
       bar.dataset.xsave = '';
-      bar.append(btn);
+      if (share) [...bar.children].find((c) => c.contains(share)).after(btn);
+      else bar.append(btn);
     }
     if (!('styled' in btn.dataset)) matchNative(btn, bar);
     // x recycles article nodes: reset the button when it now belongs to another post
@@ -695,9 +736,8 @@
     for (const article of document.querySelectorAll('article')) {
       if (!article.closest('[data-slot="embedded-tweet-frame"]')) process(article);
     }
-    if (!VIEWER.test(location.pathname)) return;
-    for (const like of document.querySelectorAll(LIKE_SELECTOR)) {
-      if (!like.closest('article')) process(null, like.closest('[role="group"]'));
+    for (const share of document.querySelectorAll(SHARE_SELECTOR)) {
+      if (!share.closest('article, .xsave-btn')) process(null, share.closest('[role="group"]') || share.parentElement, share);
     }
   }
 

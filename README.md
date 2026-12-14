@@ -30,7 +30,7 @@ want embed links and the photo viewer too? [xtweaks](https://github.com/13c37/xt
 
 ## usage
 
-click the download button in the action bar of a post, or next to share when a video or photo is open full screen. how it works inside: [docs/how-it-works.md](docs/how-it-works.md).
+click the download button next to share: in the action bar of a post, when a video or photo is open full screen, or in the full-screen media feed. how it works inside: [docs/how-it-works.md](docs/how-it-works.md).
 
 settings: userscript manager menu on x.com → **settings**. the panel follows x's light / dark theme, and opening it closes the settings panels of [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) and [xembed](https://github.com/13c37/xembed) (and vice versa) so they never stack. changes save as you make them, **reset to defaults** asks once more before it resets, and `esc` closes it.
 
@@ -49,6 +49,10 @@ settings: userscript manager menu on x.com → **settings**. the panel follows x
 - **debug**: open devtools (`f12`) → console and filter for `[xsave]`.
 
 ## changelog
+
+### 1.8.0
+
+- the download button follows x's share button: every share button of a post with media gets one next to it, now also in the full-screen media feed (`/mediaviewer`), each saving the post on that screen
 
 ### 1.7.0
 

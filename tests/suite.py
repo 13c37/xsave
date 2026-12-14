@@ -396,6 +396,46 @@ async def viewer(p):
     check('V11 old layout media viewer: no page errors', not st['errs'], st['errs'][:2])
     await b.close()
 
+IMM = '.immersive-item'
+
+async def imm_btns(pg):
+    """per immersive item: [hover label, state, sits right after share as the row's last child]"""
+    return await ev(pg, """() => [...document.querySelectorAll('.immersive-item')].map((it) => {
+        const b = it.querySelector('.xsave-btn'); if (!b) return null;
+        return [b.title, b.dataset.state, b.parentElement.lastElementChild === b && b.previousElementSibling?.dataset.engagementAction === 'share']; })""")
+
+async def imm_settle(pg, i, t=8000):
+    try:
+        await pg.wait_for_function(f"() => document.querySelectorAll('{IMM}')[{i}].querySelector('.xsave-btn').dataset.state !== 'loading'", timeout=t)
+    except PlaywrightTimeoutError:
+        pass
+
+async def immersive(p):
+    b, pg, st = await setup(p, 'new')
+    ids = [P['vic']['id'], P['spacex']['id'], P['emb']['id']]
+    await ev(pg, '(ids) => window.__openImmersive(ids)', ids); await pg.wait_for_timeout(300)
+    got = await imm_btns(pg)
+    check('I1 immersive feed (/mediaviewer): a button right after share in every item, labelled from that item\'s own media',
+          got[:2] == [['Download video', 'idle', True], ['Download 4 images', 'idle', True]] and got[2] is not None, got)
+    look = await ev(pg, f"""() => {{ const b = document.querySelector('{IMM} .xsave-btn');
+        return [getComputedStyle(b.querySelector('svg')).width, getComputedStyle(b).height, getComputedStyle(b).color]; }}""")
+    check('I2 immersive feed: icon size, hit area and colour copied from share', look == ['20px', '40px', 'rgb(153, 153, 153)'], look)
+    await pg.click(f'{IMM} >> nth=1 >> .xsave-btn'); await imm_settle(pg, 1)
+    got = [d['name'] for d in await downloads(pg)]
+    check("I3 immersive feed: an item downloads its own post, found from its media while the url still names another",
+          got == [name('spacex', n, e) for n, e in ((1, 'jpg'), (2, 'jpg'), (3, 'png'), (4, 'jpg'))], got)
+    await ev(pg, 'window.__scrollImmersive(2)'); await pg.wait_for_timeout(300)
+    await pg.click(f'{IMM} >> nth=2 >> .xsave-btn'); await imm_settle(pg, 2)
+    got = await downloads(pg)
+    check('I4 immersive feed: an item without captured media takes the post in the url and the embed api',
+          got == [dl(orig('emb1'), name('emb', 1, 'jpg')), dl(orig('emb2'), name('emb', 2, 'jpg'))], got)
+    await ev(pg, 'window.__closeImmersive()')
+    await ev(pg, 'window.__profileShare()'); await pg.wait_for_timeout(300)
+    got = await ev(pg, "() => document.querySelectorAll('#profile .xsave-btn').length")
+    check('I5 a share button that belongs to no post with media (profile header) gets no button', got == 0, got)
+    check('I6 immersive feed: no page errors', not st['errs'], st['errs'][:2])
+    await b.close()
+
 async def fallbacks(p):
     b, pg, st = await setup(p, 'old', '?gmfail=1')
     await click(pg, 'nasa'); state = await settle(pg, 'nasa')
@@ -562,7 +602,7 @@ async def second_copy(p):
 
 async def main():
     async with async_playwright() as p:
-        for part in (old_layout, new_layout, viewer, fallbacks, settings, gifs, second_copy):
+        for part in (old_layout, new_layout, viewer, immersive, fallbacks, settings, gifs, second_copy):
             await part(p)
     failed = [n for n, ok in R if not ok]
     print(f'\n{len(R) - len(failed)}/{len(R)} passed' + (''.join('\n  FAIL ' + n for n in failed)))
