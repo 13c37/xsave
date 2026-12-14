@@ -624,7 +624,8 @@
 
   /** copy icon size, hit area and colour from x's own share / bookmark icon in the same bar */
   function matchNative(btn, bar) {
-    const icon = [...bar.querySelectorAll('svg')].reverse().find((svg) => !btn.contains(svg));
+    // share's icon first: other scripts' buttons may sit in the same bar
+    const icon = bar.querySelector(`:is(${SHARE_SELECTOR}) svg`) || [...bar.querySelectorAll('svg')].reverse().find((svg) => !btn.contains(svg));
     const size = icon?.getBoundingClientRect().width;
     if (!size) return;
     const box = icon.closest('button, a, [role="button"]')?.getBoundingClientRect();
@@ -691,8 +692,9 @@
   }
 
   /**
-   * article: the post, its button goes at the end of its action bar. null for a share row outside any article
-   * (media viewer, immersive feed): the button goes right after share, and shows when the row has media and a post
+   * article: the post, null for a share row outside any article (media viewer, immersive feed), where the button shows
+   * when the row has media and a post. the button goes right after share, before other scripts' buttons
+   * (shared order: xtweaks docs/x-ui-rules.md), or at the end of the bar when it has no share
    */
   function process(article, bar = actionBar(article), share = null) {
     if (!bar) return;
@@ -706,7 +708,9 @@
       if (!show) return;
       btn = createButton();
       bar.dataset.xsave = '';
-      if (share) [...bar.children].find((c) => c.contains(share)).after(btn);
+      share ||= bar.querySelector(SHARE_SELECTOR);
+      const slot = share && [...bar.children].find((c) => c.contains(share));
+      if (slot) slot.after(btn);
       else bar.append(btn);
     }
     if (!('styled' in btn.dataset)) matchNative(btn, bar);

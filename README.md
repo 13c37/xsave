@@ -53,6 +53,7 @@ settings: userscript manager menu on x.com → **settings**. the panel follows x
 ### 1.8.0
 
 - the download button follows x's share button: every share button of a post with media gets one next to it, now also in the full-screen media feed (`/mediaviewer`), each saving the post on that screen
+- in posts, the button now sits right after share and copies share's look, so it stays in place next to the buttons of the other 13c37 scripts
 
 ### 1.7.0
 

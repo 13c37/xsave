@@ -191,11 +191,12 @@ async def goto(pg, url):
 async def ev(pg, js, arg=None): return await pg.evaluate(js, arg)
 
 async def buttons(pg):
-    """post id → [hover label, state, hidden, sits last in an action bar marked data-xsave]"""
+    """post id → [hover label, state, hidden, sits right after share in an action bar marked data-xsave]"""
     got = await ev(pg, """() => [...document.querySelectorAll('.xsave-btn')].map((b) => {
         const bar = b.parentElement;
+        const share = b.previousElementSibling?.querySelector('[data-engagement-action=share], [aria-label="Share post"]');
         return [b.closest('article')?.id.slice(1) ?? 'viewer', b.title, b.dataset.state, b.hidden,
-                bar.getAttribute('role') === 'group' && bar.lastElementChild === b && 'xsave' in bar.dataset];
+                bar.getAttribute('role') === 'group' && !!share && 'xsave' in bar.dataset];
     })""")
     return got
 
@@ -286,6 +287,9 @@ async def old_layout(p):
     await ev(pg, 'window.__addLate()'); await pg.wait_for_timeout(600)
     got = by_post(await buttons(pg)).get(P['late']['id'])
     check('A10 old layout: post loaded later over xhr gets a labelled button', 'TweetDetail' in st['gql'] and got == ['Download image', 'idle', False, True], got)
+    order = await ev(pg, f"""() => {{ const b = document.querySelector('#t{P['late']['id']} .xsave-btn');
+        return [!!b.previousElementSibling?.querySelector('[data-engagement-action=share], [aria-label="Share post"]'), b.nextElementSibling?.className, getComputedStyle(b.querySelector('svg')).width]; }}""")
+    check('A16 old layout: button goes right after share, before another script\'s button, and copies share\'s icon', order == [True, 'foreign', '20px'], order)
 
     await click(pg, 'emb'); state = await settle(pg, 'emb')
     got = await downloads(pg)
@@ -326,6 +330,9 @@ async def new_layout(p):
     await ev(pg, 'window.__addLate()'); await pg.wait_for_timeout(600)
     got = by_post(await buttons(pg)).get(P['late']['id'])
     check('B7 x-web: post loaded later over fetch gets a labelled button', got == ['Download image', 'idle', False, True], got)
+    order = await ev(pg, f"""() => {{ const b = document.querySelector('#t{P['late']['id']} .xsave-btn');
+        return [!!b.previousElementSibling?.querySelector('[data-engagement-action=share], [aria-label="Share post"]'), b.nextElementSibling?.className, getComputedStyle(b.querySelector('svg')).width]; }}""")
+    check('B12 x-web: button goes right after share, before another script\'s button, and copies share\'s icon', order == [True, 'foreign', '22px'], order)
 
     await click(pg, 'nasa'); await settle(pg, 'nasa'); await downloads(pg)
     await ev(pg, f"() => window.__recycle('{P['nasa']['id']}', '{P['spacex']['id']}')"); await pg.wait_for_timeout(300)

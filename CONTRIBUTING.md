@@ -44,7 +44,7 @@ x serves the old react native client (`#react-root`, `data-testid`) or the new o
 
 ### where the button goes
 
-the button sits wherever x shows a share button for a post with media: in an article's action bar, otherwise right after the share button. anchor new places on share, not on routes; places without a post or without media get none. details: [docs/how-it-works.md](docs/how-it-works.md).
+the button sits right after x's share button wherever it belongs to a post with media, in an article's action bar or outside one, before the other 13c37 scripts' buttons ([x-ui-rules.md](https://github.com/13c37/xtweaks/blob/main/docs/x-ui-rules.md) rules 1–3, 5). anchor new places on share, not on routes; places without a post or without media get none. details: [docs/how-it-works.md](docs/how-it-works.md).
 
 ### testing setup
 
@@ -56,6 +56,7 @@ maintainer: violentmonkey on helium (chromium, windows), 1440p at 125 % and 1080
 - [xtweaks](https://github.com/13c37/xtweaks) bundles this script as its `save` module. a fix here is ported there in the same round, with its own version bump; how: xtweaks' [contributing](https://github.com/13c37/xtweaks/blob/main/CONTRIBUTING.md#fixes-between-xtweaks-and-the-single-scripts).
 - all of the author's userscripts (xembed, xsave, twOpenOriginalImage, xtweaks, [xshadow](https://github.com/13c37/xshadow), [kicktweaks](https://github.com/13c37/kicktweaks)) talk through one document event, `13c37:settings-open`: opening one settings panel closes the others. the name is a contract: change it in all of them in the same release, never in one.
 - the settings panel follows the shared layout and behaviour in [xtweaks docs/settings-panel.md](https://github.com/13c37/xtweaks/blob/main/docs/settings-panel.md); change it there first, then in every script.
+- how the script hooks into x's pages (anchors, post lookup, button order, feedback) follows [xtweaks docs/x-ui-rules.md](https://github.com/13c37/xtweaks/blob/main/docs/x-ui-rules.md); change it there first, then in every script.
 - x markup changes usually hit all three single scripts and xtweaks. after fixing a selector or layout check here, check whether the siblings need the same fix.
 - all four repos follow one shape: readme sections (install, usage, troubleshooting, changelog, credits, license), contributing sections, `tests.yml` and `release.yml`, and the github settings (description style, greasy fork as homepage, topics, the "protect main" ruleset, the greasy fork push webhook). change shared conventions in all four repos together.
 - twOpenOriginalImage's [docs/x-new-ui-notes.md](https://github.com/13c37/twOpenOriginalImage/blob/main/docs/x-new-ui-notes.md) is the shared reference on x's layouts for all four scripts; add findings from xsave work there, not here.
