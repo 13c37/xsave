@@ -50,6 +50,10 @@ settings: userscript manager menu on x.com → **settings**. the panel follows x
 
 ## changelog
 
+### 1.8.2
+
+- videos and gifs download again for posts the script did not catch while the page loaded: x's embed service now refuses lookups, so the script reads the post from the data x already has on the page
+
 ### 1.8.1
 
 - lighter on long timelines: the script now only looks at the posts x just changed instead of every post on the page each time, and sizes new buttons in one go, about 4x less work while scrolling
