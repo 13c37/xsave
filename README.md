@@ -50,6 +50,10 @@ settings: userscript manager menu on x.com → **settings**. the panel follows x
 
 ## changelog
 
+### 1.8.1
+
+- lighter on long timelines: the script now only looks at the posts x just changed instead of every post on the page each time, and sizes new buttons in one go, about 4x less work while scrolling
+
 ### 1.8.0
 
 - the download button follows x's share button: every share button of a post with media gets one next to it, now also in the full-screen media feed (`/mediaviewer`), each saving the post on that screen
