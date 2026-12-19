@@ -50,6 +50,10 @@ settings: userscript manager menu on x.com → **settings**. the panel follows x
 
 ## changelog
 
+### 1.8.3
+
+- shorter, lowercase script description.
+
 ### 1.8.2
 
 - videos and gifs download again for posts the script did not catch while the page loaded: x's embed service now refuses lookups, so the script reads the post from the data x already has on the page

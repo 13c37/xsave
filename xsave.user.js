@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         xsave
 // @namespace    https://github.com/13c37/xsave
-// @version      1.8.2
-// @description  One download button per post with media on x.com: original-quality photos, highest-bitrate videos, GIFs as real .gif. Works on the old and the new x-web layout.
+// @version      1.8.3
+// @description  one download button per x (twitter) post · original-quality photos · highest-bitrate videos · gifs as real .gif · old and new x layout
 // @author       13c37
 // @license      MIT
 // @homepageURL  https://github.com/13c37/xsave
