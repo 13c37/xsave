@@ -50,6 +50,10 @@ settings: userscript manager menu on x.com → **settings**. the panel follows x
 
 ## changelog
 
+### 1.8.4
+
+- lighter script description.
+
 ### 1.8.3
 
 - shorter, lowercase script description.
