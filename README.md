@@ -32,7 +32,7 @@ want embed links and the photo viewer too? [xtweaks](https://github.com/13c37/xt
 
 click the download button next to share: in the action bar of a post, when a video or photo is open full screen, or in the full-screen media feed. how it works inside: [docs/how-it-works.md](docs/how-it-works.md).
 
-settings: userscript manager menu on x.com → **settings**. the panel follows x's light / dark theme, and opening it closes the settings panels of [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) and [xembed](https://github.com/13c37/xembed) (and vice versa) so they never stack. changes save as you make them, **reset to defaults** asks once more before it resets, and `esc` closes it.
+settings: **scripts** in x's left nav, right above more (or the userscript manager menu → **settings**). with more than one 13c37 script installed, **scripts** lists them and each opens its own panel. the panel follows x's light / dark theme, and opening it closes the settings panels of [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) and [xembed](https://github.com/13c37/xembed) (and vice versa) so they never stack. changes save as you make them, **reset to defaults** asks once more before it resets, and `esc` closes it.
 
 | setting | default | what it does |
 |---|---|---|
@@ -49,6 +49,10 @@ settings: userscript manager menu on x.com → **settings**. the panel follows x
 - **debug**: open devtools (`f12`) → console and filter for `[xsave]`.
 
 ## changelog
+
+### 1.8.5
+
+- settings open from **scripts** in x's left nav, right above more. with more than one 13c37 script installed, it lists them and each opens its own panel. the userscript manager menu still works.
 
 ### 1.8.4
 
