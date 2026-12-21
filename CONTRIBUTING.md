@@ -40,7 +40,7 @@ published as [script 610085](https://greasyfork.org/en/scripts/610085-xsave). it
 
 ### x's two layouts
 
-x serves the old react native client (`#react-root`, `data-testid`) or the new one (x-web: `<html data-app-version>`, no `data-testid`). both must keep working. notes and selectors: twOpenOriginalImage's [docs/x-new-ui-notes.md](https://github.com/13c37/twOpenOriginalImage/blob/main/docs/x-new-ui-notes.md); how xsave finds posts and media: [docs/how-it-works.md](docs/how-it-works.md).
+x serves the old react native client (`#react-root`, `data-testid`) or the new one (x-web: entry script `abs.twimg.com/x-web/x-web/entry-client*.js`, no `data-testid`). both must keep working. notes and selectors: twOpenOriginalImage's [docs/x-new-ui-notes.md](https://github.com/13c37/twOpenOriginalImage/blob/main/docs/x-new-ui-notes.md); how xsave finds posts and media: [docs/how-it-works.md](docs/how-it-works.md).
 
 ### where the button goes
 
