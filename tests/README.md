@@ -6,6 +6,7 @@ release checks: the userscript runs on simulated x.com pages in headless chromiu
 pip install -r tests/requirements.txt
 python -m playwright install chromium
 python tests/suite.py
+python tests/nav_suite.py
 ```
 
 `python tests/suite.py path/to/other.user.js` runs the checks against another copy of the script, e.g. the one on `main`, to see whether a check catches a bug.
@@ -17,3 +18,5 @@ covers: one button per post with media on both layouts (none on text posts, quot
 ```
 ffmpeg -f lavfi -i testsrc=size=64x48:rate=20:duration=2 -c:v libvpx-vp9 -pix_fmt yuv420p -movflags +faststart -map_metadata -1 -fflags +bitexact tests/clip.mp4
 ```
+
+`python tests/nav_suite.py` checks the **scripts** entry in x's left nav (`nav_fixture.html`, both layouts): one copy of x's more with a gear right above it, the panel opening at once with one script, the shared menu with two, closing, x re-rendering its nav, and no second entry.
