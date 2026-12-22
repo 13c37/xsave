@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xsave
 // @namespace    https://github.com/13c37/xsave
-// @version      1.8.7
+// @version      1.8.8
 // @description  download x (twitter) photos, videos and gifs in original quality · old and new layout
 // @author       13c37
 // @license      MIT
@@ -915,7 +915,7 @@
 
   /**
    * article: the post, null for a share row outside any article (media viewer, immersive feed), where the button shows
-   * when the row has media and a post. the button goes right after share, before other scripts' buttons
+   * when the row has media and a post. the button goes after share and the copy embed button, before other scripts' buttons
    * (shared order: xtweaks docs/x-ui-rules.md), or at the end of the bar when it has no share
    */
   function process(article, bar = actionBar(article), share = null) {
@@ -931,7 +931,8 @@
       btn = createButton();
       bar.dataset.xsave = '';
       share ||= bar.querySelector(SHARE_SELECTOR);
-      const slot = share && [...bar.children].find((c) => c.contains(share));
+      let slot = share && [...bar.children].find((c) => c.contains(share));
+      while (slot?.nextElementSibling?.matches('.xembed-btn, .xt-embed-btn')) slot = slot.nextElementSibling;
       if (slot) slot.after(btn);
       else bar.append(btn);
     }
