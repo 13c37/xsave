@@ -52,9 +52,13 @@ settings: **scripts** in x's more menu, right above settings and privacy (or the
 
 ## changelog
 
+### 1.8.9
+
+- the row reads share, download, copy embed again; the swap of the last version is undone.
+
 ### 1.8.8
 
-- the row reads share, copy embed, download now: the copy embed button and the download button swapped places, with [xembed](https://github.com/13c37/xembed) 1.0.13 or [xtweaks](https://github.com/13c37/xtweaks) 0.3.21.
+- the row reads share, copy embed, download now: the copy embed button and the download button swapped places, with [xembed](https://github.com/13c37/xembed) 1.0.13.
 
 ### 1.8.7
 
