@@ -52,6 +52,10 @@ settings: **scripts** in x's more menu, right above settings and privacy (or the
 
 ## changelog
 
+### 1.8.8
+
+- the row reads share, copy embed, download now: the copy embed button and the download button swapped places, with [xembed](https://github.com/13c37/xembed) 1.0.13 or [xtweaks](https://github.com/13c37/xtweaks) 0.3.21.
+
 ### 1.8.7
 
 - settings open from **scripts** in x's more menu now, right above settings and privacy, instead of x's left nav. new icons, and the list of several scripts looks like x's own menus.
