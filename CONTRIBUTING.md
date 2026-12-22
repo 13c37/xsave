@@ -36,7 +36,7 @@ published as [script 610085](https://greasyfork.org/en/scripts/610085-xsave). it
 
 ### demo
 
-`docs/demo.webp` is a crop of the same real screen recording as xtweaks' demo (normal browser, x's new layout, dark theme), so the set reads as one; see xtweaks' [contributing](https://github.com/13c37/xtweaks/blob/main/CONTRIBUTING.md#demo). re-capture when the visible ui changes; no mock pages.
+`docs/demo.webp` is cut from the same real screen recording as xtweaks' demo (normal browser, x's new layout, dark theme), so the set reads as one; see xtweaks' [contributing](https://github.com/13c37/xtweaks/blob/main/CONTRIBUTING.md#demo). re-capture when the visible ui changes; no mock pages.
 
 ### x's two layouts
 
