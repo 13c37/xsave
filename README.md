@@ -1,12 +1,12 @@
 # xsave
 
+download x (twitter) photos, videos and gifs in original quality: one download button in the action bar of every post with media and in the media viewer, on the new x layout (x-web) and the old one.
+
 [![greasy fork version](https://img.shields.io/greasyfork/v/610085?label=greasy%20fork)](https://greasyfork.org/en/scripts/610085-xsave)
 [![greasy fork installs](https://img.shields.io/greasyfork/dt/610085?label=installs)](https://greasyfork.org/en/scripts/610085-xsave)
 [![license: mit](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-download x (twitter) photos, videos and gifs in original quality: one download button in the action bar of every post with media and in the media viewer, on the new x layout (x-web) and the old one.
-
-<img src="docs/demo.webp" alt="demo: one click on the download button saves every photo of the post" width="600">
+<img src="docs/demo.webp" alt="demo: one click on the download button saves every photo of the post" width="829">
 
 <sub>demo artwork: [@hex_termina](https://x.com/hex_termina).</sub>
 
