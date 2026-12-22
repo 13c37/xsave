@@ -32,7 +32,7 @@ want embed links and the photo viewer too? [xtweaks](https://github.com/13c37/xt
 
 click the download button next to share: in the action bar of a post, when a video or photo is open full screen, or in the full-screen media feed. how it works inside: [docs/how-it-works.md](docs/how-it-works.md).
 
-settings: **scripts** in x's left nav, right above more (or the userscript manager menu → **settings**). with more than one 13c37 script installed, **scripts** lists them and each opens its own panel. the panel follows x's light / dark theme, and opening it closes the settings panels of [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) and [xembed](https://github.com/13c37/xembed) (and vice versa) so they never stack. changes save as you make them, **reset to defaults** asks once more before it resets, and `esc` closes it.
+settings: **scripts** in x's more menu, right above settings and privacy (or the userscript manager menu → **settings**). with more than one 13c37 script installed, **scripts** lists them and each opens its own panel. the panel follows x's light / dark theme, and opening it closes the settings panels of [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) and [xembed](https://github.com/13c37/xembed) (and vice versa) so they never stack. changes save as you make them, **reset to defaults** asks once more before it resets, and `esc` closes it.
 
 <img src="docs/settings.webp" alt="the xsave settings panel" width="300">
 
@@ -51,6 +51,11 @@ settings: **scripts** in x's left nav, right above more (or the userscript manag
 - **debug**: open devtools (`f12`) → console and filter for `[xsave]`.
 
 ## changelog
+
+### 1.8.7
+
+- settings open from **scripts** in x's more menu now, right above settings and privacy, instead of x's left nav. new icons, and the list of several scripts looks like x's own menus.
+- until every 13c37 script is updated, older ones show in that list without an icon.
 
 ### 1.8.6
 

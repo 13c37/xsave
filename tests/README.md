@@ -19,4 +19,4 @@ covers: one button per post with media on both layouts (none on text posts, quot
 ffmpeg -f lavfi -i testsrc=size=64x48:rate=20:duration=2 -c:v libvpx-vp9 -pix_fmt yuv420p -movflags +faststart -map_metadata -1 -fflags +bitexact tests/clip.mp4
 ```
 
-`python tests/nav_suite.py` checks the **scripts** entry in x's left nav (`nav_fixture.html`, both layouts): one copy of x's more with a gear right above it, the panel opening at once with one script, the shared menu with two, closing, x re-rendering its nav, and no second entry.
+`python tests/nav_suite.py` checks the **scripts** entry in x's more menu (`nav_fixture.html`, both layouts): one copy of x's settings row right above it with its own icon and no link, x's menu closing, the panel opening at once with one script and holding the focus, the shared list with two where x's menu was, arrow keys in both, closing, x re-rendering its rows, and an older script's nav entry staying hidden.
