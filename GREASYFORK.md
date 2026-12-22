@@ -1,6 +1,6 @@
 **one download button per post with media on x.com.** original-quality photos, highest-bitrate videos, and gifs as real `.gif` files, with one click.
 
-<img src="https://raw.githubusercontent.com/13c37/xsave/main/docs/demo.webp" alt="demo: one click on the download button saves every photo of the post" width="600">
+<img src="https://raw.githubusercontent.com/13c37/xsave/main/docs/demo.webp" alt="demo: one click on the download button saves every photo of the post" width="829">
 
 <sub>demo artwork: @hex_termina</sub>
 
