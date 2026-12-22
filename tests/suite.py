@@ -578,6 +578,33 @@ async def settings(p):
     check('S22 file name helper: no page errors', not st['errs'], st['errs'][:2])
     await b.close()
 
+    # another tab saves while this one is open: change the storage behind the script's back
+    b, pg, st = await setup(p, 'old')
+    await ev(pg, "() => localStorage.setItem('gm:settings', JSON.stringify({ filename: '{id}', gifFormat: 'mp4' }))")
+    await ev(pg, "() => window.__menu.find((m) => m.name === 'settings').fn()"); await pg.wait_for_timeout(100)
+    shown = await pg.input_value('.xsave-overlay input[type=text]')
+    await pg.click('.xsave-overlay .xsave-switch'); await pg.wait_for_timeout(100)
+    stored = await ev(pg, "() => JSON.parse(localStorage.getItem('gm:settings'))")
+    check('S26 saved in another tab: the panel opens with those values and a change here keeps them',
+          shown == '{id}' and [stored['filename'], stored['gifFormat'], stored['quoted']] == ['{id}', 'mp4', False], (shown, stored))
+    await b.close()
+
+    # a file name of digits only is a name, not a number
+    b, pg, st = await setup(p, 'old')
+    await ev(pg, "() => window.__menu.find((m) => m.name === 'settings').fn()"); await pg.wait_for_timeout(100)
+    await pg.fill('.xsave-overlay input[type=text]', '2026'); await pg.wait_for_timeout(100)
+    stored = await ev(pg, "() => JSON.parse(localStorage.getItem('gm:settings'))")
+    await pg.keyboard.press('Escape'); await pg.wait_for_timeout(100)
+    await click(pg, 'nasa'); await settle(pg, 'nasa')
+    got = [d['name'] for d in await downloads(pg)]
+    check('S27 settings: a file name of digits only is stored as text and downloads', stored['filename'] == '2026' and got == ['2026.jpg'], (stored, got))
+    await b.close()
+    b, pg, st = await setup(p, 'old', cfg(filename=2026))
+    await click(pg, 'nasa'); await settle(pg, 'nasa')
+    got = [d['name'] for d in await downloads(pg)]
+    check('S28 settings: a name an older version stored as a number downloads too', got == ['2026.jpg'] and not st['errs'], (got, st['errs'][:2]))
+    await b.close()
+
 async def gifs(p):
     for query, delay, frames, label in (('', 5, (40, 41), 'auto: the clip\'s own 20 fps'), (cfg(gifFps=10), 10, (20, 21), 'forced 10 fps')):
         b, pg, st = await setup(p, 'old', query)

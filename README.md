@@ -50,6 +50,11 @@ settings: **scripts** in x's left nav, right above more (or the userscript manag
 
 ## changelog
 
+### 1.8.6
+
+- settings: changes saved in another tab are no longer undone by the next change here.
+- a file name of digits only (e.g. `2026`) works now; it broke the download before.
+
 ### 1.8.5
 
 - settings open from **scripts** in x's left nav, right above more. with more than one 13c37 script installed, it lists them and each opens its own panel. the userscript manager menu still works.
