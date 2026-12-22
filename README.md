@@ -34,6 +34,8 @@ click the download button next to share: in the action bar of a post, when a vid
 
 settings: **scripts** in x's left nav, right above more (or the userscript manager menu → **settings**). with more than one 13c37 script installed, **scripts** lists them and each opens its own panel. the panel follows x's light / dark theme, and opening it closes the settings panels of [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) and [xembed](https://github.com/13c37/xembed) (and vice versa) so they never stack. changes save as you make them, **reset to defaults** asks once more before it resets, and `esc` closes it.
 
+<img src="docs/settings.webp" alt="the xsave settings panel" width="300">
+
 | setting | default | what it does |
 |---|---|---|
 | file name | `{user}-{id}-{n}` | template without extension. tokens: `{user}` handle, `{id}` post id, `{n}` media number, `{date}` post date (`yyyy-mm-dd`, utc), `{type}` `photo` / `video` / `gif`, `{filename}` x's own file name of the media (the `IMAGE_ID` in `pbs.twimg.com/media/IMAGE_ID`). a `/` creates subfolders in your downloads folder, e.g. `xsave/{user}/{date}-{id}-{n}`. subfolders need `GM_download`; in tampermonkey set settings → downloads → download mode to **browser api**. |

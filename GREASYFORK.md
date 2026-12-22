@@ -4,6 +4,8 @@
 
 <sub>demo artwork: @hex_termina</sub>
 
+<img src="https://raw.githubusercontent.com/13c37/xsave/main/docs/settings.webp" alt="the xsave settings panel" width="300">
+
 **works on the new x layout** (the x-web redesign rolling out since november 2026) **and the old one.** nothing to set up.
 
 ### what you get
