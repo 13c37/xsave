@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xsave
 // @namespace    https://github.com/13c37/xsave
-// @version      1.8.5
+// @version      1.8.6
 // @description  download x (twitter) photos, videos and gifs in original quality · old and new layout
 // @author       13c37
 // @license      MIT
@@ -212,7 +212,7 @@
       if (filling) return;
       for (const [key, input] of Object.entries(inputs)) {
         const value = input.type === 'checkbox' ? input.checked : input.value.trim();
-        settings[key] = value === '' ? DEFAULTS[key] : /^\d+$/.test(value) ? Number(value) : value;
+        settings[key] = value === '' ? DEFAULTS[key] : key === 'gifFps' && /^\d+$/.test(value) ? Number(value) : value;
       }
       GM_setValue('settings', { ...settings });
     };
@@ -273,6 +273,8 @@
     theme.observe(document.body, { attributes: true, attributeFilter: ['style'] });
     overlay.addEventListener('change', save);
     overlay.addEventListener('input', save);
+    // another tab may have saved since this page loaded: take its values over first, or the next change here would undo them
+    Object.assign(settings, DEFAULTS, GM_getValue('settings', {}));
     fill(settings);
     filling = false;
     document.addEventListener('keydown', onKey, true);
@@ -419,7 +421,7 @@
     const date = new Date(Number(BigInt(id) >> 22n) + 1288834974657).toISOString().slice(0, 10);
     const filename = url ? new URL(url).pathname.split('/').pop().replace(/\.\w+$/, '') : '';
     const tokens = { user, id, n, date, type, filename };
-    return template
+    return String(template) // older versions stored a name of digits as a number
       .replace(/\{(\w+)\}/g, (m, key) => tokens[key] ?? m)
       .split(/[/\\]/)
       .map((part) => part.replace(/[:*?"<>|\x00-\x1f]/g, '_').trim())
