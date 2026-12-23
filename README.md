@@ -24,6 +24,18 @@ download x (twitter) photos, videos and gifs in original quality: one download b
 2. chrome / edge only: open `chrome://extensions` (or `edge://extensions`), open your manager's **details** and enable **allow user scripts** (on older versions: turn on **developer mode** instead). without this, manifest v3 browsers don't run userscripts.
 3. install the script from **[greasy fork](https://greasyfork.org/en/scripts/610085-xsave)** or from the [latest github release](https://github.com/13c37/xsave/releases/latest/download/xsave.user.js), published automatically for every version ([all releases](https://github.com/13c37/xsave/releases)), then reload x.com.
 
+<details>
+<summary>recommended violentmonkey settings (optional)</summary>
+
+violentmonkey's dashboard → **settings**, then reload the page:
+
+| turn on | what it does |
+|---|---|
+| **use browser download api** | large videos start downloading right away, and subfolders in file names work |
+| **alternative `<page>` mode** | the script starts before the page's own scripts. uses a bit more memory |
+
+</details>
+
 updates arrive automatically through your userscript manager.
 
 want embed links and the photo viewer too? [xtweaks](https://github.com/13c37/xtweaks) has xembed, xsave and twOpenOriginalImage in one script, with a switch each. if both are installed, xtweaks leaves the download button to xsave, so nothing runs twice.
