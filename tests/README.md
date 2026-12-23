@@ -1,6 +1,6 @@
 # tests
 
-release checks: the userscript runs on simulated x.com pages in headless chromium, for the old layout (`fixture.html`, `#react-root` with `data-testid`) and the x-web layout (`fixture_new.html`). graphql responses, the embed api, photos and videos are served locally; the userscript manager's `GM_*` functions are stand-ins that record downloads instead of saving files. no real x traffic.
+release checks: the userscript runs on simulated x.com pages in headless chromium, for the old layout (`fixture.html`, `#react-root` with `data-testid`) and the x-web layout (`fixture_new.html`). graphql responses, photos and videos are served locally; the userscript manager's `GM_*` functions are stand-ins that record downloads instead of saving files. no real x traffic.
 
 ```
 pip install -r tests/requirements.txt
@@ -11,7 +11,7 @@ python tests/nav_suite.py
 
 `python tests/suite.py path/to/other.user.js` runs the checks against another copy of the script, e.g. the one on `main`, to see whether a check catches a bug.
 
-covers: one button per post with media on both layouts (none on text posts, quoted posts or outer articles), labels, icon size and colour taken from x's own icons, graphql capture over fetch and xhr in both json shapes, the inline ssr payload, quoted media, highest-bitrate video, the embed api and dom fallbacks, the fail state and its reset, recycled articles, the `GM_download` → blob fallback, the settings panel (defaults, theme, also when x switches it while the panel is open, save, reset, esc, closing on the shared `13c37:settings-open` event, file name template and sanitising), gif conversion (frame count, delay, auto and forced fps, mp4 fallback), a second copy of the script, and page errors.
+covers: one button per post with media on both layouts (none on text posts, quoted posts or outer articles), labels, icon size and colour taken from x's own icons, graphql capture over fetch and xhr in both json shapes, the inline ssr payload, quoted media, highest-bitrate video, the relay store and dom fallbacks, no request to x's embed api, the fail state and its reset, recycled articles, the `GM_download` → blob fallback, the settings panel (defaults, theme, also when x switches it while the panel is open, save, reset, esc, closing on the shared `13c37:settings-open` event, file name template and sanitising), gif conversion (frame count, delay, auto and forced fps, mp4 fallback), a second copy of the script, and page errors.
 
 `clip.mp4` is the gif test clip: 64x48, 20 fps, 2 s. it is vp9 because playwright's chromium has no h264. made with
 
