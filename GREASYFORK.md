@@ -18,7 +18,7 @@
 
 ### usage
 - click the download button next to share: in a post's action bar, in the full-screen viewer and in the full-screen media feed
-- settings: userscript manager menu → **settings**
+- settings: **scripts** in x's more menu (or the userscript manager menu → **settings**)
 - tampermonkey: for subfolders, set settings → downloads → download mode to **browser api**
 
 ### related

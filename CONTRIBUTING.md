@@ -20,7 +20,7 @@ everything written in this repo is lowercase: commit messages, pr titles and bod
 
 ### tests
 
-- run `python tests/suite.py` (all pass) before every push (setup in [tests/README.md](tests/README.md)).
+- run `python tests/suite.py` and `python tests/nav_suite.py` (all pass) before every push (setup in [tests/README.md](tests/README.md)).
 - a bug fix comes with a check that fails without it; new behaviour comes with checks. the fixtures copy how x builds its pages: when x changes its markup, change the fixture first.
 - the suite cannot see the real x: check user-facing changes in the real browser on both layouts before merging (see testing setup).
 
