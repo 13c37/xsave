@@ -46,12 +46,17 @@ settings: **scripts** in x's more menu, right above settings and privacy (or the
 ## troubleshooting
 
 - **two buttons on every post**: two copies of the script are installed, usually the pre-rename `X Media Downloader` next to `xsave`. delete the old one in the manager's dashboard. since 1.1.1 a second copy of xsave itself stays inactive.
-- **button shows fail right away**: neither the page data nor the embed api had the post (deleted, protected or age-restricted posts). reload the page and retry.
+- **button shows fail right away**: the page data had neither the post nor a photo to fall back to (deleted, protected or age-restricted posts). reload the page and retry.
 - **nothing downloads with tampermonkey**: settings → downloads (beta) → set download mode to **browser api** and make sure `jpg`, `png`, `webp`, `mp4` and `gif` are in the whitelist. the fetch fallback covers most other cases.
 - **large videos show up late with violentmonkey**: turn on settings → **use browser download api**. by default the file only appears once it has loaded completely; with the option the download starts right away and shows its progress in the browser.
 - **debug**: open devtools (`f12`) → console and filter for `[xsave]`.
 
 ## changelog
+
+### 1.8.10
+
+- posts the script did not catch while the page loaded are no longer looked up through x's embed service: it only answers x's own embeds since december 2026. they come from the data x already has on the page, as since 1.8.2.
+- fix: in the media viewer and the full-screen feed, such posts were saved as `x-…` instead of with the poster's handle.
 
 ### 1.8.9
 
