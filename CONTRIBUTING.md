@@ -18,6 +18,11 @@ everything written in this repo is lowercase: commit messages, pr titles and bod
 
 ## repo-specific rules
 
+### build
+
+- never edit `xsave.user.js`: it is built from [xtweaks](https://github.com/13c37/xtweaks) (`src/core.js`, `src/modules/save.js`, header with `@version` in `src/singles/xsave.js`). with both repos next to each other, run `node build.js xsave ../xsave/xsave.user.js` in xtweaks and commit the result here.
+- a fix is one pr per repo, the xtweaks one is merged first. changelog, docs and this repo's suite are edited here.
+
 ### tests
 
 - run `python tests/suite.py` and `python tests/nav_suite.py` (all pass) before every push (setup in [tests/README.md](tests/README.md)).
@@ -53,7 +58,7 @@ maintainer: violentmonkey on helium (chromium, windows), 1440p at 125 % and 1080
 ### related
 
 - [twOpenOriginalImage](https://github.com/13c37/twOpenOriginalImage) (original-size images) and [xembed](https://github.com/13c37/xembed) (embed links for discord) are the sibling userscripts. users often run them together, so none may break another.
-- [xtweaks](https://github.com/13c37/xtweaks) bundles this script as its `save` module. a fix here is ported there in the same round, with its own version bump; how: xtweaks' [contributing](https://github.com/13c37/xtweaks/blob/main/CONTRIBUTING.md#fixes-between-xtweaks-and-the-single-scripts).
+- [xtweaks](https://github.com/13c37/xtweaks) holds this script's source and bundles the same code as its `save` module; how a fix moves: xtweaks' [contributing](https://github.com/13c37/xtweaks/blob/main/CONTRIBUTING.md#fixes-between-xtweaks-and-the-single-scripts).
 - all of the author's userscripts (xembed, xsave, twOpenOriginalImage, xtweaks, [xshadow](https://github.com/13c37/xshadow), [streamtweaks](https://github.com/13c37/streamtweaks)) talk through one document event, `13c37:settings-open`: opening one settings panel closes the others. the name is a contract: change it in all of them in the same release, never in one.
 - the "Scripts" entry in x's more menu is shared by all of the author's x scripts: whichever comes first adds it, a click fires `13c37:settings-menu` and each script adds its row (`data-13c37-settings`, `data-13c37-menu`). the block is the same in every script; contract and reference code: [xtweaks docs/x-ui-rules.md](https://github.com/13c37/xtweaks/blob/main/docs/x-ui-rules.md) rule 10. change it there first, then in every script.
 - the settings panel follows the shared layout and behaviour in [xtweaks docs/settings-panel.md](https://github.com/13c37/xtweaks/blob/main/docs/settings-panel.md); change it there first, then in every script.

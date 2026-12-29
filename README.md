@@ -65,6 +65,11 @@ settings: **scripts** in x's more menu, right above settings and privacy (or the
 
 ## changelog
 
+### 1.8.12
+
+- the script is now built from the same source as xtweaks, so fixes reach both at once. your settings stay as they are.
+- new: when x changes its page and the download button no longer finds its place, the browser console says so in one line. nothing is sent.
+
 ### 1.8.11
 
 - fix: a post whose own media the script had missed no longer saves only the quoted post's media.

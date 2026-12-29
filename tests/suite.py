@@ -119,6 +119,7 @@ SHIMS = r"""(() => {
   window.__dl = []; window.__saved = []; window.__menu = []; window.__opened = 0;
   if (Q.get('cfg') && localStorage.getItem('gm:settings') === null) localStorage.setItem('gm:settings', Q.get('cfg'));
   window.GM_info = { script: { version: 'TEST' } };
+  window.unsafeWindow = window;
   window.GM_getValue = (k, d) => { const v = localStorage.getItem('gm:' + k); return v === null ? d : JSON.parse(v); };
   window.GM_setValue = (k, v) => localStorage.setItem('gm:' + k, JSON.stringify(v));
   window.GM_registerMenuCommand = (name, fn) => window.__menu.push({ name, fn });
