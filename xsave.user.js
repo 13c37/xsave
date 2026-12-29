@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xsave
 // @namespace    https://github.com/13c37/xsave
-// @version      1.8.12
+// @version      1.8.13
 // @description  download x (twitter) photos, videos and gifs in original quality · old and new layout
 // @author       13c37
 // @license      MIT
@@ -548,7 +548,7 @@
 
   // ── save: a download button on every post with media ───────────────────────
   // also built into the single script xsave (github.com/13c37/xsave), whose docs/how-it-works.md explains it.
-  // in sync with xsave 1.8.12
+  // in sync with xsave 1.8.13
   defineModule((() => {
     const DEFAULTS = { filename: '{user}-{id}-{n}', quoted: true, gifFormat: 'gif', gifFps: 'auto' };
     /** the file name parts, as buttons under the file name field */
@@ -1144,6 +1144,20 @@
         }
       }
 
+      // a narrow row on x-web (the post beside an open photo): x gives every cell the same share of the width, so an added
+      // button pushes the counts into the next icon. there the cells are as wide as their content and the icons sit closer.
+      // 470 px: where x's icons, five-character counts and two added buttons stop fitting at x's own spacing
+      const TIGHT = 470;
+      const rows = new ResizeObserver((entries) => {
+        for (const { target, contentRect } of entries) target.toggleAttribute('data-xsave-tight', contentRect.width < TIGHT);
+      });
+
+      function fitRow(bar, on) {
+        if (on && bar.querySelector(':scope > [data-engagement-action]')) return rows.observe(bar);
+        rows.unobserve(bar);
+        bar.removeAttribute('data-xsave-tight');
+      }
+
       /**
        * article: the post, null for a share row outside any article (media viewer, immersive feed), where the button shows
        * when the row has media and a post. the button goes right after share, before other scripts' buttons
@@ -1157,6 +1171,7 @@
           ? !!article.querySelector(MEDIA_SELECTOR) || [...ids.keys()].some((id) => media.has(id))
           : !!scope && ids.size > 0;
         let btn = bar.querySelector(':scope > .xsave-btn');
+        const shown = !!btn && !btn.hidden;
         if (!btn) {
           if (!show) return;
           btn = createButton();
@@ -1178,6 +1193,7 @@
           if (btn.dataset.state === 'idle') setState(btn, 'idle');
         }
         btn.hidden = !show;
+        if (show !== shown) fitRow(bar, show);
       }
 
       // x changes the page many times per second, mostly inside one post (counts, media loading): a scan visits only the
@@ -1244,6 +1260,10 @@
           width: var(--xsave-box, 34.75px); height: var(--xsave-box, 34.75px); border-radius: 9999px;
           color: var(--xsave-color, rgb(113, 118, 123)); cursor: pointer; flex: none; pointer-events: auto;
           transition: color .2s, background-color .2s; }
+        [data-xsave-tight] > [data-engagement-action] { flex: 0 1 auto; }
+        [data-xsave-tight] [data-engagement-action] > button > :first-child { padding-inline: 3px; }
+        [data-xsave-tight] button[data-engagement-action="share"], [data-xsave-tight] button[data-engagement-action="share"] > :first-child { width: 30px; min-width: 0; padding-inline: 0; }
+        [data-xsave-tight] > .xsave-btn { width: 26px; }
         .xsave-btn[hidden] { display: none; }
         .xsave-btn:hover, .xsave-btn:focus-visible { color: rgb(29, 155, 240); background-color: rgba(29, 155, 240, .1); }
         .xsave-btn svg { width: var(--xsave-size, 18.75px); height: var(--xsave-size, 18.75px); fill: none; stroke: currentColor;
