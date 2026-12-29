@@ -6,7 +6,12 @@ download x (twitter) photos, videos and gifs in original quality: one download b
 [![greasy fork installs](https://img.shields.io/greasyfork/dt/610085?label=installs)](https://greasyfork.org/en/scripts/610085-xsave)
 [![license: mit](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-<img src="docs/demo.webp" alt="demo: one click on the download button saves every photo of the post" width="829">
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (max-width: 560px)" srcset="docs/demo-phone-still.webp">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/demo-still.webp">
+  <source media="(max-width: 560px)" srcset="docs/demo-phone.webp">
+  <img src="docs/demo.webp" width="960" alt="demo: one click on the download button saves every photo of the post">
+</picture>
 
 <sub>demo artwork: [@hex_termina](https://x.com/hex_termina).</sub>
 
