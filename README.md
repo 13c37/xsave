@@ -65,6 +65,11 @@ settings: **scripts** in x's more menu, right above settings and privacy (or the
 
 ## changelog
 
+### 1.8.11
+
+- fix: a post whose own media the script had missed no longer saves only the quoted post's media.
+- fix: keys pressed in the open settings no longer reach x's own shortcuts behind them (`?` opened x's shortcut list).
+
 ### 1.8.10
 
 - posts the script did not catch while the page loaded are no longer looked up through x's embed service: it only answers x's own embeds since december 2026. they come from the data x already has on the page, as since 1.8.2.

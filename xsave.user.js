@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xsave
 // @namespace    https://github.com/13c37/xsave
-// @version      1.8.10
+// @version      1.8.11
 // @description  download x (twitter) photos, videos and gifs in original quality · old and new layout
 // @author       13c37
 // @license      MIT
@@ -234,7 +234,8 @@
       else if (!e.shiftKey && at === last) (e.preventDefault(), first.focus());
     };
     const onKey = (e) => {
-      if (e.key === 'Escape') (e.stopPropagation(), close());
+      e.stopPropagation(); // x's shortcuts must not run behind the dialog
+      if (e.key === 'Escape') close();
       else if (e.key === 'Tab') trapTab(e);
     };
     const button = (textContent, className, onclick, title) => h('button', { type: 'button', textContent, className, onclick, title });
@@ -879,11 +880,9 @@
     const scope = article ? null : mediaScope(btn);
     setState(btn, 'loading');
     try {
+      // first, not only when nothing is there: a captured quote must not hide that the post's own media is missing
+      for (const [id, user] of tweetIds(article, scope)) if (!media.has(id)) resolve(id, user, article || scope);
       let jobs = collectJobs(article, tweetIds(article, scope));
-      if (!jobs.length) {
-        for (const [id, user] of tweetIds(article, scope)) if (!media.has(id)) resolve(id, user, article || scope);
-        jobs = collectJobs(article, tweetIds(article, scope));
-      }
       if (!jobs.length) jobs = domPhotos(article);
       if (!jobs.length) throw new Error('no downloadable media found for this post');
       for (const job of jobs) await save(job);
