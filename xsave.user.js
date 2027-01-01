@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         xsave
 // @namespace    https://github.com/13c37/xsave
-// @version      1.8.13
+// @version      1.8.14
 // @description  download x (twitter) photos, videos and gifs in original quality · old and new layout
 // @author       13c37
 // @license      MIT
@@ -50,17 +50,19 @@
    * @typedef {object} Module
    * @property {string} id         storage key and css prefix (`xsave-<id>-…`), never renamed
    * @property {string} name       switch label in the panel
-   * @property {string} [hint]     one line under the switch
+   * @property {string} [hint]     one short line under the name
+   * @property {(settings: object) => string} [summary]  what it does right now, shown instead of the hint while it is on; '' = the hint
    * @property {object} defaults   the module's settings
    * @property {Array} fields      [[section, [[key, label, control, hint?]]]]; control: 'switch' | 'text' | 'text:<placeholder>' | [[value, text]]
    * @property {(settings: object) => void} [load]   fixes stored values after loading (e.g. a removed preset)
    * @property {(key: string, value: any) => any} [clean]  cleans a form value before it is saved
-   * @property {(inputs: object) => void} [sync]     enables / disables fields that depend on others
+   * @property {(inputs: object) => void} [sync]     disables fields that do nothing with the others as they are; the panel hides them
    * @property {(key: string, input: HTMLElement) => HTMLElement | void} [helper]  extra controls under a field's row
    * @property {(settings: object) => ({ refresh?: () => void, spots?: () => Spot[] } | void)} start  runs once, if
    *   switched on; without refresh, changed settings apply after reloading x. spots: see watchSpots()
    * @property {() => boolean} [startsOff]  asked once, before a switch is stored for it: true switches the tweak off (a
    *   setting that became a tweak of its own keeps the user's choice)
+   * @property {() => string | false} [standalone]  name of the single script that does this tweak's work on this page instead
    * @property {boolean} [imagePages]  also runs on photo pages (pbs.twimg.com/media/…)
    */
   /**
@@ -78,6 +80,10 @@
   const storageKey = (mod) => (APP.single ? 'settings' : mod.id);
   const store = {};
   const running = {};
+  // what the page runs with until its next load: the panel offers a reload while the settings say something else
+  const atStart = {};
+  /** the settings a running module has read once and for all */
+  const readOnce = (mod) => (running[mod.id] && !running[mod.id].refresh ? JSON.stringify(store[mod.id]) : '');
 
   function h(tag, props, ...children) {
     const el = Object.assign(document.createElement(tag), props);
@@ -115,6 +121,7 @@
       } catch (err) {
         console.error(LOG, `${mod.id} failed to start`, err);
       }
+      atStart[mod.id] = { on: isOn(mod), read: readOnce(mod) };
     }
   }
 
@@ -156,6 +163,29 @@
   // panel closes the others. the name is a contract between all of them.
   const PANEL_EVENT = '13c37:settings-open';
   let announcing = false;
+  // the tweaks as people meet them: the feed, then what is in it, then taking something out of x. only the panel's order:
+  // the modules start in the order of build.js
+  const PANEL_ORDER = ['filter', 'viewer', 'drag', 'volume', 'save', 'embed'];
+  // the search finds a setting by any word of its line here, whichever one its label uses
+  const SAME_WORDS = [
+    ['post', 'posts', 'tweet', 'tweets'],
+    ['repost', 'reposts', 'retweet', 'retweets'],
+    ['photo', 'photos', 'image', 'images', 'picture', 'pictures'],
+    ['download', 'downloads', 'save'],
+    ['volume', 'sound', 'loudness', 'audio', 'mute'],
+    ['hide', 'hides', 'filter', 'block', 'remove'],
+    ['ads', 'promoted', 'sponsored'],
+    ['blue check', 'verified'],
+    ['ai generated', 'ai labels'],
+    ['words', 'keywords', 'muted words'],
+    ['file name', 'file names', 'filename'],
+    ['direct messages', 'dm', 'chat'],
+    ['timeline', 'feed'],
+    ['message after copying', 'toast', 'notification'],
+    ['ctrl', 'shortcut', 'hotkey', 'keyboard'],
+  ];
+  /** lowercase words with one space before each, so that ' ad' finds "ads" but not "download" */
+  const searchable = (text) => ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()}`;
 
   function openSettings() {
     if (document.querySelector('.xsave-overlay')) return;
@@ -175,22 +205,89 @@
     };
     const row = (input, label, hint, className = 'xsave-row') =>
       h('label', { className }, h('span', { textContent: label }, hint && h('small', { textContent: hint })), input);
-    const section = (mod) => h('section', { className: 'xsave-module' },
-      !APP.single && row(control(mod.id, '', 'switch'), mod.name, mod.hint, 'xsave-row xsave-head'),
-      ...mod.fields.map(([title, rows]) => h('div', { className: 'xsave-fields' },
+    /** what the search goes through, per module: { mod, section, head, body, text, rows: [{ el, input, text }] } */
+    const index = [];
+    const indexed = (...parts) => {
+      const text = searchable(parts.flat().join(' '));
+      const same = SAME_WORDS.filter((words) => words.some((word) => `${text} `.includes(` ${word} `)));
+      return text + searchable(same.flat().join(' '));
+    };
+    const section = (mod) => {
+      const entry = { mod, text: indexed(mod.name, mod.hint || ''), rows: [] };
+      const fields = mod.fields.map(([title, rows]) => h('div', { className: 'xsave-fields' },
         h('h3', { textContent: title }),
         ...rows.map(([key, label, kind, hint]) => {
           const input = control(mod.id, key, kind);
           const more = mod.helper?.(key, input);
-          return more ? h('div', { className: 'xsave-field' }, row(input, label, hint), more) : row(input, label, hint);
-        }))));
+          const el = more ? h('div', { className: 'xsave-field' }, row(input, label, hint), more) : row(input, label, hint);
+          entry.rows.push({ el, input, text: indexed(mod.name, title, label, hint || '', Array.isArray(kind) ? kind.map(([, text]) => text) : '') });
+          return el;
+        })));
+      if (!APP.single) {
+        const on = control(mod.id, '', 'switch');
+        const other = mod.standalone?.();
+        if (other) {
+          // nothing here would have an effect: no switch and no settings to open, only who does the work
+          entry.text += entry.rows.map(({ text }) => text).join('');
+          entry.rows = [];
+          entry.head = h('div', { className: 'xsave-head' }, h('div', { className: 'xsave-open' },
+            h('span', { textContent: mod.name }, h('small', { textContent: `${other} is installed and does this, with its own settings` }))));
+          entry.body = h('div', { className: 'xsave-body', hidden: true });
+          entry.section = h('section', { className: 'xsave-module' }, entry.head);
+          index.push(entry);
+          return entry.section;
+        }
+        const name = h('span', { textContent: mod.name }, (entry.hint = h('small', {})));
+        on.ariaLabel = mod.name;
+        on.id = `xsave-on-${mod.id}`;
+        // without settings of its own there is nothing to open: the row switches the tweak
+        entry.head = fields.length ? h('button', { type: 'button', className: 'xsave-open', ariaExpanded: 'false', onclick: () => open(entry, entry.body.hidden) }, name)
+          : h('label', { className: 'xsave-open', htmlFor: on.id }, name);
+        entry.head = h('div', { className: 'xsave-head' }, entry.head, on);
+      }
+      entry.body = h('div', { className: 'xsave-body', hidden: !APP.single }, ...fields);
+      entry.section = h('section', { className: 'xsave-module' }, entry.head, entry.body);
+      index.push(entry);
+      return entry.section;
+    };
+    const open = ({ head, body }, opened) => {
+      body.hidden = !opened;
+      const button = head?.querySelector('button');
+      if (button) button.ariaExpanded = String(opened);
+    };
+
+    // while there is text in the search, only what it finds shows, under its tweak's name; afterwards all tweaks are closed
+    const search = !APP.single && h('input', { type: 'search', className: 'xsave-search', placeholder: 'search settings', ariaLabel: 'search settings', spellcheck: false, autocomplete: 'off' });
+    const none = h('p', { className: 'xsave-none', role: 'status', hidden: true });
+    const find = () => {
+      const words = searchable(search.value).split(' ').filter(Boolean).map((word) => ` ${word}`);
+      const fits = (text) => words.every((word) => text.includes(word));
+      let found = false;
+      for (const entry of index) {
+        for (const { el, text } of entry.rows) el.hidden = !fits(text);
+        for (const group of entry.body.children) group.hidden = [...group.children].every((el) => el.tagName === 'H3' || el.hidden);
+        const rows = entry.rows.some(({ el }) => !el.hidden);
+        entry.section.hidden = !rows && !fits(entry.text);
+        open(entry, words.length > 0 && rows);
+        found ||= !entry.section.hidden;
+      }
+      panel.classList.toggle('xsave-searching', words.length > 0);
+      none.hidden = found;
+      none.textContent = found ? '' : `no setting for “${search.value.trim()}”`;
+      panel.scrollTop = 0;
+    };
 
     const value = (input) => (input.type === 'checkbox' ? input.checked : input.value);
     const sync = () => {
       for (const mod of MODULES) {
         const { '': on = { checked: true }, ...fields } = inputs[mod.id];
-        for (const input of Object.values(fields)) input.disabled = !on.checked;
-        if (on.checked) mod.sync?.(fields);
+        for (const input of Object.values(fields)) input.disabled = false;
+        mod.sync?.(fields);
+        // off because of another setting of the tweak: out of the way. off with the whole tweak: greyed out
+        for (const { el, input } of index.find((entry) => entry.mod === mod).rows) {
+          el.classList.toggle('xsave-idle', input.disabled);
+        }
+        if (!on.checked) for (const input of Object.values(fields)) input.disabled = true;
       }
     };
     const fill = (values, modules) => {
@@ -203,11 +300,14 @@
       sync();
     };
     // changes save as they are made (switches act at once, see docs/settings-panel.md); a reload hint waits for close
-    const onAtOpen = Object.fromEntries(MODULES.map((mod) => [mod.id, isOn(mod)]));
-    let apply = false;
-    const applied = (mod) => {
-      if (running[mod.id]?.refresh) running[mod.id].refresh();
-      else if (running[mod.id]) apply = true;
+    const switched = (mod) => isOn(mod) !== atStart[mod.id].on;
+    const due = (mod) => !mod.standalone?.() && (switched(mod) || readOnce(mod) !== atStart[mod.id].read);
+    const state = (mod) => isOn(mod) + readOnce(mod);
+    const atOpen = Object.fromEntries(MODULES.map((mod) => [mod.id, state(mod)]));
+    /** what the panel says about the settings as they are saved */
+    const showState = () => {
+      for (const { mod, hint } of index) if (hint) hint.textContent = (isOn(mod) && mod.summary?.(store[mod.id])) || mod.hint;
+      if (reload) reload.hidden = !(by.hidden = MODULES.some(due));
     };
     // another tab may have saved since this page loaded: take its values over first, or the next change here would undo them
     Object.assign(enabled, GM_getValue('modules', {}));
@@ -216,7 +316,7 @@
       const before = JSON.stringify(settings);
       Object.assign(settings, mod.defaults, GM_getValue(storageKey(mod), {}));
       mod.load?.(settings);
-      if (JSON.stringify(settings) !== before) applied(mod);
+      if (JSON.stringify(settings) !== before) running[mod.id]?.refresh?.();
     }
     let filling = true;
     const save = () => {
@@ -229,9 +329,10 @@
         if (on) enabled[mod.id] = on.checked;
         if (JSON.stringify(settings) === before) continue;
         GM_setValue(storageKey(mod), { ...settings });
-        applied(mod);
+        running[mod.id]?.refresh?.();
       }
       if (!APP.single) GM_setValue('modules', { ...enabled });
+      showState();
     };
     const close = () => {
       overlay.remove();
@@ -239,8 +340,10 @@
       clearTimeout(resetTimer);
       document.removeEventListener('keydown', onKey, true);
       document.removeEventListener(PANEL_EVENT, onOtherPanel);
-      if (MODULES.some((mod) => isOn(mod) !== onAtOpen[mod.id])) toast('Reload x to switch tweaks on or off');
-      else if (apply) toast('Reload x to apply the changes');
+      // only what changed since the panel opened: closing it again doesn't ask again
+      const changed = MODULES.filter((mod) => due(mod) && state(mod) !== atOpen[mod.id]);
+      if (changed.some(switched)) toast('Reload x to switch tweaks on or off');
+      else if (changed.length) toast('Reload x to apply the changes');
     };
     const onOtherPanel = () => announcing || close();
     // keep tab inside the dialog
@@ -254,50 +357,78 @@
     };
     const onKey = (e) => {
       e.stopPropagation(); // x's shortcuts must not run behind the dialog
-      if (e.key === 'Escape') close();
-      else if (e.key === 'Tab') trapTab(e);
+      const at = document.activeElement;
+      if (e.key === 'Escape') {
+        if (!search?.value) return close();
+        e.preventDefault(); // the first esc only clears the search
+        search.value = '';
+        find();
+        search.focus();
+      } else if (e.key === 'Tab') trapTab(e);
+      else if (!search || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      else if (at === search && (e.key === 'Enter' || e.key === 'ArrowDown')) {
+        e.preventDefault();
+        const usable = [...panel.querySelectorAll('main input, main button, main select')].filter((el) => !el.disabled && el.offsetParent);
+        // a search goes straight to the first setting it found
+        (usable.find((el) => search.value.trim() && el.closest('.xsave-body')) || usable[0])?.focus();
+      } else if (/^\S$/u.test(e.key) && !at.matches?.('input:not([type="checkbox"]), select')) search.focus(); // typing anywhere searches
     };
     // reset applies at once, so it asks twice
     let resetTimer;
     const resetLabel = 'reset to defaults';
+    const calm = () => {
+      reset.textContent = resetLabel;
+      reset.classList.remove('xsave-sure');
+    };
     const reset = h('button', { type: 'button', textContent: resetLabel, className: 'xsave-link xsave-reset', onclick: () => {
       if (reset.textContent === resetLabel) {
         reset.textContent = 'click again to reset';
-        resetTimer = setTimeout(() => (reset.textContent = resetLabel), 3000);
+        reset.classList.add('xsave-sure');
+        resetTimer = setTimeout(calm, 3000);
         return;
       }
       clearTimeout(resetTimer);
-      reset.textContent = resetLabel;
+      calm();
       filling = true;
       fill((mod) => mod.defaults, () => true);
       filling = false;
       save();
     } });
     const link = (href, textContent, title) => h('a', { href, textContent, title, target: '_blank', rel: 'noopener' });
+    const by = h('span', { className: 'xsave-by' }, 'maintained by ', link('https://github.com/13c37', '13c37', '13c37 on github'));
+    // a single script applies everything at once
+    const reload = !APP.single && h('button', { type: 'button', className: 'xsave-reload', hidden: true, textContent: 'reload x to apply', onclick: () => location.reload() });
+    const sorted = [...MODULES].sort((a, b) => PANEL_ORDER.indexOf(a.id) - PANEL_ORDER.indexOf(b.id));
 
     const panel = h('div', { className: `xsave-panel${isDark() ? ' xsave-dark' : ''}`, role: 'dialog', ariaModal: 'true', tabIndex: -1 },
       h('header', {},
         h('h2', { id: 'xsave-title' }, link(`https://github.com/13c37/${APP.name}`, APP.name, `${APP.name} on github`),
           h('span', { className: 'xsave-version', textContent: `v${GM_info.script.version}` })),
+        search,
         h('button', { type: 'button', className: 'xsave-x', ariaLabel: 'close', title: 'close', onclick: close })),
-      h('main', {}, ...MODULES.map(section)),
-      h('footer', {},
-        reset,
-        h('span', { className: 'xsave-by' }, 'maintained by ', link('https://github.com/13c37', '13c37', '13c37 on github'))));
+      h('main', {}, ...sorted.map(section), none),
+      h('footer', {}, reset, by, reload));
     panel.setAttribute('aria-labelledby', 'xsave-title');
     const overlay = h('div', { className: 'xsave-overlay', onclick: (e) => { if (e.target === overlay) close(); } }, panel);
     // follow x's theme while the panel is open: new x sets <html data-theme>, old x the body background
     const theme = new MutationObserver(() => panel.classList.toggle('xsave-dark', isDark()));
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     theme.observe(document.body, { attributes: true, attributeFilter: ['style'] });
+    // the search is not a setting: it never reaches the listeners that save
+    if (search) {
+      search.addEventListener('input', (e) => (e.stopPropagation(), find()));
+      search.addEventListener('change', (e) => e.stopPropagation());
+    }
     overlay.addEventListener('change', () => (sync(), save()));
     overlay.addEventListener('input', save);
     fill((mod) => store[mod.id], isOn);
     filling = false;
+    showState();
     document.addEventListener('keydown', onKey, true);
     document.addEventListener(PANEL_EVENT, onOtherPanel);
     document.body.append(overlay);
-    panel.focus();
+    // ready to type; on a touch screen that would only bring up the keyboard
+    (search && matchMedia('(hover: hover) and (pointer: fine)').matches ? search : panel).focus();
   }
 
   // ── settings entry in x's More menu ──────────────────────────────────────
@@ -479,77 +610,119 @@
       font: 15px/20px var(--x-font-sans, TwitterChirp, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif);
       box-shadow: rgba(101, 119, 134, .2) 0 0 15px, rgba(101, 119, 134, .15) 0 0 3px 1px; animation: xsave-in .15s ease-out; }
     @keyframes xsave-in { from { opacity: 0; transform: translate(-50%, 8px); } }
-    .xsave-overlay { position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center; background: rgba(91, 112, 131, .4);
+    .xsave-overlay { position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: start center; padding-top: 10vh; background: rgba(0, 0, 0, .55);
       font: 15px/1.35 var(--x-font-sans, TwitterChirp, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif); }
-    .xsave-panel { color-scheme: light; --bg: #fff; --fg: #0f1419; --muted: #536471; --line: #cfd9de; --accent: var(--x-fg-brand, #1d9bf0);
+    /* its own quiet look, one colour (docs/settings-panel.md) */
+    .xsave-panel { color-scheme: light; --bg: #fff; --fg: #16181a; --muted: #62676c; --line: #e6e8ea; --off: #c3c8cc; --hover: #f1f2f4; --raised: #f7f8f9;
       position: relative; inset: auto; display: block; margin: 0; padding: 0; border: 0;
-      box-sizing: border-box; width: min(600px, calc(100vw - 32px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px);
-      overflow: auto; overscroll-behavior: contain; outline: none;
-      background: var(--bg); color: var(--fg); border-radius: 16px; box-shadow: 0 8px 28px rgba(0, 0, 0, .25); }
-    .xsave-panel.xsave-dark { color-scheme: dark; --bg: #000; --fg: #e7e9ea; --muted: #71767b; --line: #333639; box-shadow: 0 0 0 1px #333639, 0 8px 28px rgba(0, 0, 0, .5); }
+      box-sizing: border-box; width: min(560px, calc(100vw - 32px)); max-height: calc(90vh - 16px); max-height: calc(90dvh - 16px);
+      overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; outline: none;
+      background: var(--bg); color: var(--fg); border-radius: 16px; box-shadow: 0 16px 48px rgba(0, 0, 0, .25); }
+    .xsave-panel.xsave-dark { color-scheme: dark; --bg: #0b0a09; --fg: #ecebea; --muted: #8f8c89; --line: #242220; --off: #3b3836; --hover: #1c1a18; --raised: #141211;
+      box-shadow: 0 0 0 1px #242220, 0 16px 48px rgba(0, 0, 0, .6); }
     .xsave-panel * { box-sizing: border-box; font: inherit; color: inherit; }
+    .xsave-panel [hidden] { display: none !important; }
     /* solid bars: nothing see-through (docs/settings-panel.md) */
     .xsave-panel header, .xsave-panel footer { position: sticky; z-index: 1; display: flex; align-items: center; gap: 12px; background: var(--bg); }
-    .xsave-panel header { top: 0; height: 53px; padding: 0 12px 0 20px; border-bottom: 1px solid var(--line); }
-    .xsave-panel footer { bottom: 0; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 12px 20px;
+    .xsave-panel header { top: 0; height: 56px; padding: 0 12px 0 20px; border-bottom: 1px solid var(--line); }
+    .xsave-panel footer { bottom: 0; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; min-height: 48px; padding: 8px 20px;
       border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
-    .xsave-panel h2 { display: flex; align-items: baseline; gap: 8px; min-width: 0; margin: 0 auto 0 0; }
-    .xsave-panel h2 a { font-size: 17px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+    .xsave-panel h2 { display: flex; align-items: baseline; gap: 8px; margin: 0 auto 0 0; }
+    .xsave-panel h2 a { font-weight: 700; text-decoration: none; white-space: nowrap; }
     .xsave-panel h2 a:hover, .xsave-by a:hover { text-decoration: underline; }
     .xsave-version { color: var(--muted); font-size: 13px; }
     .xsave-panel .xsave-by a { color: inherit; text-decoration: none; }
-    .xsave-panel main { padding: 0 20px; }
-    .xsave-module { padding: 8px 0 12px; }
-    .xsave-module + .xsave-module { border-top: 1px solid var(--line); }
-    .xsave-head > span { font-size: 17px; font-weight: 800; }
-    .xsave-head small { font-weight: 400; }
-    .xsave-panel h3 { margin: 10px 0 2px; color: var(--muted); font-size: 13px; font-weight: 700; }
+    .xsave-panel .xsave-search { flex: 0 1 240px; min-width: 0; height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--hover); outline: none; }
+    .xsave-panel .xsave-search::placeholder { color: var(--muted); opacity: 1; }
+    .xsave-panel main { padding: 8px; }
+    /* no lines between the tweaks: an open one is a raised block, its name stays in sight while its settings scroll */
+    .xsave-module { padding: 0 12px; border-radius: 12px; }
+    .xsave-module:has(> .xsave-head) { scroll-margin: 64px; }
+    .xsave-module:has(> .xsave-head button[aria-expanded="true"]) { --bg: var(--raised); background: var(--raised); }
+    .xsave-module:has(> .xsave-head button[aria-expanded="true"]) + .xsave-module:has(> .xsave-head button[aria-expanded="true"]) { margin-top: 8px; }
+    .xsave-module:has(> .xsave-head button[aria-expanded="true"]) > .xsave-head { position: sticky; top: 56px; z-index: 1; margin: 0 -12px; padding: 0 12px; border-radius: 12px; background: var(--raised); }
+    /* a tweak: the row opens its settings, the switch beside it turns it on or off */
+    .xsave-head { display: flex; align-items: center; gap: 16px; }
+    .xsave-panel .xsave-open { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px;
+      padding: 10px 0; text-align: left; cursor: pointer; }
+    .xsave-panel div.xsave-open { cursor: default; }
+    .xsave-open > span { font-weight: 600; transition: opacity .15s; }
+    .xsave-head:has(.xsave-switch:not(:checked)) .xsave-open > span { opacity: .55; }
+    .xsave-open small { font-weight: 400; }
+    .xsave-panel button.xsave-open::after { content: ""; flex: none; width: 7px; height: 7px; margin: -4px 4px 0 0; border: solid var(--muted); border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg); transition: transform .15s; }
+    .xsave-panel button.xsave-open:hover::after { border-color: var(--fg); }
+    .xsave-panel button.xsave-open[aria-expanded="true"]::after { margin-top: 4px; transform: rotate(-135deg); }
+    .xsave-body { padding-bottom: 16px; animation: xsave-body .15s ease-out; }
+    @keyframes xsave-body { from { opacity: 0; transform: translateY(-4px); } }
+    .xsave-panel h3 { margin: 12px 0 2px; color: var(--muted); font-size: 13px; font-weight: 400; }
+    .xsave-body > .xsave-fields:first-child h3 { margin-top: 0; }
     /* a single script's sections have no module name above them */
-    .xsave-module:not(:has(> .xsave-head)) h3 { margin: 14px 0 4px; color: inherit; font-size: 17px; font-weight: 800; }
+    .xsave-module:not(:has(> .xsave-head)) .xsave-fields h3 { margin: 16px 0 2px; }
     .xsave-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 8px 0; cursor: pointer; }
-    .xsave-row:has(:disabled) { opacity: .5; cursor: default; }
-    .xsave-fields:not(:has(:enabled)) h3 { opacity: .5; }
-    .xsave-row small { display: block; color: var(--muted); font-size: 13px; }
-    .xsave-row input[type="text"], .xsave-row select { flex: none; width: 230px; padding: 8px 10px; border: 1px solid var(--line);
-      border-radius: 6px; background: var(--bg); outline: none; }
-    .xsave-row input[type="text"]:focus, .xsave-row select:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-    .xsave-switch { appearance: none; flex: none; position: relative; width: 44px; height: 24px; margin: 0; border-radius: 12px;
-      background: var(--line); cursor: pointer; transition: background-color .2s; }
+    .xsave-row:has(:disabled) { opacity: .45; cursor: default; }
+    .xsave-fields:not(:has(:enabled)) h3 { opacity: .45; }
+    .xsave-panel small { display: block; color: var(--muted); font-size: 13px; }
+    /* a setting that does nothing with the choice above it: only a search still shows it */
+    .xsave-panel:not(.xsave-searching) .xsave-idle { display: none; }
+    .xsave-none { margin: 0; padding: 32px 0; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
+    .xsave-row input[type="text"], .xsave-row select { flex: none; width: 230px; height: 36px; padding: 0 10px; border: 1px solid var(--line);
+      border-radius: 10px; background: var(--bg); outline: none; }
+    .xsave-row input[type="text"]:focus { border-color: var(--fg); }
+    /* a select reads as its value, the arrow drawn in css */
+    .xsave-row select { appearance: none; width: auto; max-width: 250px; margin: -4px -10px -4px 0; padding-right: 28px; border-color: transparent; text-align-last: right; text-overflow: ellipsis; cursor: pointer;
+      background: linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 15px center / 5px 5px no-repeat,
+        linear-gradient(-45deg, transparent 50%, var(--muted) 50%) right 10px center / 5px 5px no-repeat, var(--bg); }
+    .xsave-row select:enabled:hover { background-color: var(--hover); }
+    .xsave-row select option { background: var(--bg); color: var(--fg); }
+    .xsave-switch { appearance: none; flex: none; position: relative; width: 40px; height: 24px; margin: 0; border-radius: 12px;
+      background: var(--off); cursor: pointer; transition: background-color .15s; }
     .xsave-switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
-      background: #fff; transition: transform .2s; }
-    .xsave-switch:checked { background: var(--accent); }
-    .xsave-switch:checked::before { transform: translateX(20px); }
+      background: #fff; transition: transform .15s, background-color .15s; }
+    /* a setting weighs less than the tweak it belongs to */
+    .xsave-row .xsave-switch { width: 34px; height: 20px; }
+    .xsave-row .xsave-switch::before { width: 14px; height: 14px; }
+    .xsave-row .xsave-switch:checked::before { transform: translateX(14px); }
+    .xsave-switch:checked { background: var(--fg); }
+    .xsave-switch:checked::before { background: var(--bg); }
+    .xsave-head .xsave-switch:checked::before { transform: translateX(16px); }
     .xsave-panel button, .xsave-link { border: 0; background: none; cursor: pointer; text-decoration: none; }
-    .xsave-link { color: var(--muted) !important; font-size: 14px; }
     .xsave-link:hover { text-decoration: underline; }
     .xsave-help { padding: 0 0 8px; }
-    .xsave-field:has(:disabled) .xsave-help { opacity: .5; pointer-events: none; }
+    .xsave-field:has(:disabled) .xsave-help { opacity: .45; pointer-events: none; }
     .xsave-example { margin-bottom: 8px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
     .xsave-tokens { display: flex; flex-wrap: wrap; gap: 6px; }
     .xsave-panel .xsave-token { padding: 3px 10px; border: 1px solid var(--line); border-radius: 9999px; color: var(--fg); font-size: 13px; }
-    .xsave-panel .xsave-token:hover { border-color: var(--accent); color: var(--accent); }
-    .xsave-panel footer .xsave-reset { padding: 0; color: #f4212e !important; font-size: 13px; }
-    .xsave-panel :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .xsave-panel .xsave-token:hover { border-color: var(--fg); }
+    .xsave-panel footer .xsave-reset { min-height: 24px; padding: 0; color: var(--muted); font-size: 13px; }
+    .xsave-panel footer .xsave-reset.xsave-sure { color: #f4212e; }
+    .xsave-panel footer .xsave-reload { min-height: 32px; padding: 0 14px; border-radius: 9999px; background: var(--fg); color: var(--bg); font-size: 13px; font-weight: 600; }
+    .xsave-panel :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+    .xsave-panel .xsave-search:focus-visible { outline: 1px solid var(--off); outline-offset: 0; }
     /* round icon button, the cross drawn in css: no svg markup for x's trusted types */
-    .xsave-panel .xsave-x { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; transition: background-color .2s; }
-    .xsave-panel .xsave-x:hover { background: color-mix(in srgb, var(--fg) 10%, transparent); }
-    .xsave-x::before, .xsave-x::after { content: ""; position: absolute; top: 17px; left: 9px; width: 18px; height: 2px; border-radius: 1px;
+    .xsave-panel .xsave-x { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; transition: background-color .15s; }
+    .xsave-panel .xsave-x:hover { background: var(--hover); }
+    .xsave-x::before, .xsave-x::after { content: ""; position: absolute; top: 17px; left: 10px; width: 16px; height: 1.5px; border-radius: 1px;
       background: var(--fg); transform: rotate(45deg); }
     .xsave-x::after { transform: rotate(-45deg); }
-    /* small screens: fill the screen, stack text fields and selects under their label */
+    /* small screens: fill the screen, stack text fields under their label */
     @media (max-width: 600px) {
-      .xsave-overlay { place-items: stretch; }
-      .xsave-panel { width: 100vw; max-height: none; height: 100vh; height: 100dvh; border-radius: 0; }
-      .xsave-row:has(input[type="text"], select) { flex-direction: column; align-items: stretch; gap: 8px; }
-      .xsave-row input[type="text"], .xsave-row select { width: 100%; }
+      .xsave-overlay { place-items: stretch; padding: 0; }
+      .xsave-panel { display: flex; flex-flow: column; align-items: stretch; justify-content: flex-start; gap: 0; width: 100vw; max-height: none; height: 100vh; height: 100dvh; border-radius: 0; }
+      .xsave-panel main { flex: 1 0 auto; }
+      .xsave-panel header, .xsave-panel footer { flex: none; }
+      .xsave-row:has(input[type="text"]) { flex-direction: column; align-items: stretch; gap: 8px; }
+      .xsave-row input[type="text"] { width: 100%; }
+      .xsave-row select { max-width: 50vw; }
     }
-    @media (prefers-reduced-motion: reduce) { .xsave-panel *, .xsave-panel *::before { transition: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .xsave-panel *, .xsave-panel *::before, .xsave-panel *::after { transition: none !important; animation: none !important; } }
   `;
 
   // ── save: a download button on every post with media ───────────────────────
   // also built into the single script xsave (github.com/13c37/xsave), whose docs/how-it-works.md explains it.
-  // in sync with xsave 1.8.13
+  // in sync with xsave 1.8.14
   defineModule((() => {
+    let ours = false; // this module does the work, not the standalone script
     const DEFAULTS = { filename: '{user}-{id}-{n}', quoted: true, gifFormat: 'gif', gifFps: 'auto' };
     /** the file name parts, as buttons under the file name field */
     const TOKENS = [
@@ -567,11 +740,11 @@
     return {
       id: 'save',
       name: 'download button',
-      hint: 'one button per post with media: original photos, best videos, gifs as .gif',
+      hint: 'photos, videos and gifs of a post in the best quality',
       defaults: DEFAULTS,
       fields: [
-        ['downloads', [
-          ['filename', 'file name', 'text:{user}-{id}-{n}', 'click a part below to add it'],
+        ['files', [
+          ['filename', 'file name', 'text:{user}-{id}-{n}', 'click a part below to insert it'],
           ['quoted', 'include media of quoted posts', 'switch'],
         ]],
         ['gifs', [
@@ -603,6 +776,7 @@
         }));
         return h('div', { className: 'xsave-help' }, example, h('div', { className: 'xsave-tokens' }, ...parts));
       },
+      standalone: () => !ours && unsafeWindow.xsaveLoaded && 'xsave',
       start,
     };
 
@@ -623,7 +797,7 @@
       // the standalone xsave in the same browser: the first one to run adds the buttons, the other stays inactive
       const page = unsafeWindow;
       if (!APP.single && page.xsaveLoaded) return console.info(LOG, 'save: the standalone xsave is running, download buttons stay off here');
-      page.xsaveLoaded = true;
+      page.xsaveLoaded = ours = true;
 
       // ── media store ──────────────────────────────────────────────────────────
       /** tweet id → { user, items: [{ type, url, ext }] } */

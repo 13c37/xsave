@@ -565,13 +565,13 @@ async def settings(p):
     check('S21 file name helper: reset refreshes the example', got == '→ nasa-1866169380556706099-1.jpg', got)
     got = await ev(pg, "() => { const o = document.querySelector('.xsave-overlay'), p = o.querySelector('.xsave-panel'), hd = o.querySelector('header'), ft = o.querySelector('footer'), r = o.querySelector('.xsave-reset');"
                        " return { header: [...hd.children].map((e) => e.className || e.tagName), name: hd.querySelector('h2 a').href, footer: [...ft.children].map((e) => e.className),"
-                       "  by: ft.querySelector('.xsave-by').textContent, me: ft.querySelector('.xsave-by a').href, red: getComputedStyle(r).color,"
+                       "  by: ft.querySelector('.xsave-by').textContent, me: ft.querySelector('.xsave-by a').href, reset: getComputedStyle(r).color,"
                        "  lines: [getComputedStyle(hd).borderBottomWidth, getComputedStyle(ft).borderTopWidth], height: Math.round(hd.getBoundingClientRect().height),"
                        "  width: Math.round(p.getBoundingClientRect().width), labelled: document.getElementById(p.getAttribute('aria-labelledby')).tagName,"
-                       "  rows: Math.min(...[...o.querySelectorAll('.xsave-row')].map((e) => e.getBoundingClientRect().height)) >= 44, save: [...o.querySelectorAll('button')].some((b) => b.textContent === 'save') }; }")
-    check('S23 settings: name (repo link) and version left, close right; reset left, maintained by 13c37 right; solid bars, 600 wide, 44px rows, no save button',
+                       "  rows: Math.min(...[...o.querySelectorAll('.xsave-row')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().height)) >= 44, save: [...o.querySelectorAll('button')].some((b) => b.textContent === 'save') }; }")
+    check('S23 settings: name (repo link) and version left, close right; reset left, maintained by 13c37 right; solid bars, 560 wide, 44px rows, no save button',
           got == {'header': ['H2', 'xsave-x'], 'name': 'https://github.com/13c37/xsave', 'footer': ['xsave-link xsave-reset', 'xsave-by'], 'by': 'maintained by 13c37',
-                  'me': 'https://github.com/13c37', 'red': 'rgb(244, 33, 46)', 'lines': ['1px', '1px'], 'height': 53, 'width': 600, 'labelled': 'H2', 'rows': True, 'save': False}, got)
+                  'me': 'https://github.com/13c37', 'reset': 'rgb(98, 103, 108)', 'lines': ['1px', '1px'], 'height': 56, 'width': 560, 'labelled': 'H2', 'rows': True, 'save': False}, got)
     await ev(pg, "() => document.querySelector('.xsave-panel').focus()")
     focus = []
     for keys in ('Shift+Tab', 'Tab'):
@@ -583,8 +583,8 @@ async def settings(p):
     check('S24b settings: keys pressed in the panel do not reach x\'s shortcuts', got == [], got)
     await pg.set_viewport_size({'width': 400, 'height': 700}); await pg.wait_for_timeout(100)
     got = await ev(pg, "() => { const p = document.querySelector('.xsave-panel').getBoundingClientRect();"
-                       " return { full: [Math.round(p.left), Math.round(p.top), Math.round(p.width), Math.round(p.height)], stacked: getComputedStyle(document.querySelector('.xsave-row:has(select)')).flexDirection }; }")
-    check('S25 settings: on a phone-sized screen the panel fills it and fields sit under their label', got == {'full': [0, 0, 400, 700], 'stacked': 'column'}, got)
+                       " return { full: [Math.round(p.left), Math.round(p.top), Math.round(p.width), Math.round(p.height)], stacked: getComputedStyle(document.querySelector('.xsave-row:has(input[type=text])')).flexDirection }; }")
+    check('S25 settings: on a phone-sized screen the panel fills it and a text field sits under its label', got == {'full': [0, 0, 400, 700], 'stacked': 'column'}, got)
     check('S22 file name helper: no page errors', not st['errs'], st['errs'][:2])
     await b.close()
 

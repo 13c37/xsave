@@ -70,6 +70,10 @@ settings: **scripts** in x's more menu, right above settings and privacy (or the
 
 ## changelog
 
+### 1.8.14
+
+- settings panel: a quieter look with one colour, the same as in xtweaks, in the dark and the light theme. same settings, nothing to set again.
+
 ### 1.8.13
 
 - fix: in the row beside an open photo, the counts no longer run into the next icon because of the download button. rows in the feed look the same as before.
